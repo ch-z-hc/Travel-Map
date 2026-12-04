@@ -10,7 +10,13 @@ const cities = source.features.filter(f => !isInset(f));
 
 // Simplify shared edges once. Keep the original inset and load the full mainland for close views.
 const files = await mapshaper.applyCommands(
-  '-i cities.json -clean snap-interval=0.0002 gap-fill-area=0.01km2 -simplify dp interval=2km keep-shapes -o overview.json format=geojson precision=0.0001',
+  [
+    '-i cities.json -clean snap-interval=0.0002 gap-fill-area=0.01km2',
+    // keep-shapes protects one polygon per feature. Give each detached part that protection.
+    '-explode -simplify dp interval=2km keep-shapes',
+    '-dissolve adcode copy-fields=name,province,cp',
+    '-o overview.json format=geojson precision=0.0001',
+  ].join(' '),
   { 'cities.json': JSON.stringify({ type: 'FeatureCollection', features: cities }) }
 );
 const simplified = JSON.parse(files['overview.json']).features;

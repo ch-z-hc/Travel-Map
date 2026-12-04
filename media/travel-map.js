@@ -3,14 +3,13 @@
   var assetBase = document.currentScript.src;
   var map = document.getElementById('chinaMap');
   var selection = document.getElementById('fpSelection');
-  var inset = document.getElementById('fpInset');
   var status = document.getElementById('fpStatus');
   var chips = Array.from(document.querySelectorAll('#fpChips [data-ad]'));
   var visited = new Set(chips.map(function (li) { return li.dataset.ad; }));
   var byId = new Map();
   var style = getComputedStyle(document.querySelector('.fp'));
   var colors = {};
-  ['on', 'on-hi', 'off', 'off-hi', 'line', 'province', 'islands', 'focus'].forEach(function (name) {
+  ['on', 'on-hi', 'off', 'off-hi', 'line', 'province', 'focus'].forEach(function (name) {
     colors[name] = style.getPropertyValue('--fp-' + name).trim();
   });
   function fail(error) {
@@ -26,11 +25,12 @@
       });
     })).then(function (files) { return { cities: files[0], provinces: files[1] }; });
   }
-  function splitMaps(json, provinces) {
-    var southern = [], mainland = [];
+  function mainMap(json, provinces) {
+    var mainland = [];
     json.features.forEach(function (feature) {
       var id = feature.properties.adcode;
-      (id === '460300' || id === 'islands' ? southern : mainland).push({
+      if (id === '460300' || id === 'islands') return;
+      mainland.push({
         type: 'Feature', properties: { name: id, cp: feature.properties.cp }, geometry: feature.geometry
       });
     });
@@ -44,10 +44,7 @@
       mainland.push({ type: 'Feature', properties: { name: 'province-' + f.properties.name },
         geometry: { type: 'MultiPolygon', coordinates: polygons } });
     });
-    return {
-      mainland: { type: 'FeatureCollection', features: mainland },
-      south: { type: 'FeatureCollection', features: southern }
-    };
+    return { type: 'FeatureCollection', features: mainland };
   }
   function boot(overview) {
     overview.cities.features.forEach(function (feature) {
@@ -57,14 +54,12 @@
       byId.set(p.adcode, { name: name, short: name.replace(/市$/, ''), cp: p.cp });
     });
     if (Array.from(visited).some(function (id) { return !byId.has(id); })) throw new Error('Missing published city');
-    var maps = splitMaps(overview.cities, overview.provinces);
-    echarts.registerMap('travel-cities', maps.mainland);
-    echarts.registerMap('travel-south', maps.south);
+    var mainland = mainMap(overview.cities, overview.provinces);
+    echarts.registerMap('travel-cities', mainland);
     var compact = matchMedia('(max-width:600px), (max-width:1024px) and (pointer:coarse), (max-height:520px) and (pointer:coarse)');
     // Size the canvas for the initial desktop sidebar before painting the map.
     document.getElementById('fpRoutesPanel').hidden = compact.matches;
     var chart = echarts.init(map, null, { useDirtyRect: true });
-    var southChart = echarts.init(inset);
     var surface = chart.getZr().painter.getViewportRoot();
     surface.style.transformOrigin = '0 0';
     surface.style.willChange = 'transform';
@@ -134,17 +129,16 @@
       return features.map(function (f) {
         var id = f.properties.name;
         var on = visited.has(id);
-        var southern = id === 'islands' || id === '460300';
         var province = id.indexOf('province-') === 0;
         return {
           name: id, value: on ? 1 : 0,
-          silent: province || id === 'islands',
+          silent: province,
           label: { show: false, color: on ? '#fff' : '#244942', fontSize: 13,
             textBorderColor: on ? colors['on-hi'] : '#fff', textBorderWidth: 2 },
           itemStyle: {
-            areaColor: province ? 'transparent' : id === 'islands' ? colors.islands : on ? colors.on : colors.off,
-            borderColor: province ? colors.province : southern ? colors.islands : on ? colors.on : colors.line,
-            borderWidth: province ? 1.1 : southern ? .8 : .6,
+            areaColor: province ? 'transparent' : on ? colors.on : colors.off,
+            borderColor: province ? colors.province : on ? colors.on : colors.line,
+            borderWidth: province ? 1.1 : .6,
             shadowBlur: 0
           },
           emphasis: { itemStyle: { areaColor: on ? colors['on-hi'] : colors['off-hi'],
@@ -157,13 +151,8 @@
       map: 'travel-cities', roam: false, selectedMode: false, layoutCenter: ['50%', '50%'],
       layoutSize: compact.matches ? '96%' : '90%', boundingCoords: overview.bounds,
       scaleLimit: { min: 1, max: 16 }, label: { show: false },
-      emphasis: { disabled: true, label: { show: false } }, regions: data(maps.mainland.features)
+      emphasis: { disabled: true, label: { show: false } }, regions: data(mainland.features)
     };
-    southChart.setOption({ animation: false, geo: {
-      map: 'travel-south', roam: false, selectedMode: false, layoutCenter: ['50%', '50%'],
-      layoutSize: '92%', label: { show: false }, emphasis: { label: { show: false } },
-      regions: data(maps.south.features)
-    } });
     var footprints = chips.map(function (li) { return byId.get(li.dataset.ad); });
     var routePlaces = [], selectedCity = null, labels = [];
     var touchInput = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches;
@@ -238,7 +227,7 @@
         if (detailPending || Date.now() < retryAfter) return;
         detailPending = true;
         loadFullMaps().then(function (files) {
-          echarts.registerMap('travel-detail', splitMaps(files.cities, files.provinces).mainland);
+          echarts.registerMap('travel-detail', mainMap(files.cities, files.provinces));
           detailLoaded = true;
           scheduleResolution();
         }).catch(function () { retryAfter = Date.now() + 5000; })
@@ -279,7 +268,6 @@
     chart.on('click', function (p) {
       if (!mouseDragged) focus(byId.get(p.name));
     });
-    southChart.on('click', function (p) { focus(byId.get(p.name)); });
     function roam(view) {
       chart.dispatchAction(Object.assign({ type: 'geoRoam', componentType: 'geo', geoIndex: 0 }, view));
       // The pinned ECharts geo view needs its draw group transformed explicitly.
@@ -421,11 +409,9 @@
         commitPreview();
         chart.resize();
       }
-      if (southChart.getWidth() !== inset.clientWidth || southChart.getHeight() !== inset.clientHeight) southChart.resize();
       updatePlaceName();
     });
     observer.observe(map);
-    observer.observe(inset);
   }
   Promise.resolve(window.travelOverview || loadFullMaps()).then(boot).catch(fail);
 })();

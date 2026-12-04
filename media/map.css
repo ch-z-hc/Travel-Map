@@ -4,7 +4,7 @@
   font-weight: 400;
   font-display: swap;
 }
-.fp-selection, .fp-place-name, .fp-inset span, .fp-route-main > span:first-child {
+.fp-selection, .fp-place-name, .fp-route-main > span:first-child {
   font-family: TravelMapNames, var(--font-ui);
 }
 .page-travel-map {
@@ -20,7 +20,7 @@
 .fp {
   --fp-on:var(--primary); --fp-on-hi:var(--primary-dark);
   --fp-off:#eef1f1; --fp-off-hi:#def0ed; --fp-line:var(--surface);
-  --fp-province:#a6b6b6; --fp-islands:#829696; --fp-focus:#31847e;
+  --fp-province:#a6b6b6; --fp-focus:#31847e;
   --fp-gap:clamp(12px,2vw,28px);
   position:relative; flex:1; min-height:0; display:grid;
   grid-template-columns:minmax(0,1fr) auto; grid-template-rows:minmax(0,1fr);
@@ -70,12 +70,6 @@
 .fp-route-times { font-size:12px; line-height:1.5; color:var(--on-600); }
 .fp-route-list button[aria-pressed="true"] { background:#edf3fa; }
 .fp-route-list button[aria-pressed="true"] .fp-route-main { color:var(--primary-dark); }
-.fp-inset {
-  position:absolute; right:max(var(--fp-gap),env(safe-area-inset-right)); bottom:max(var(--fp-gap),env(safe-area-inset-bottom));
-  width:76px; border:1px solid var(--border); background:var(--surface); text-align:center;
-}
-.fp-inset-map { width:100%; height:90px; }
-.fp-inset span { display:block; color:var(--on-600); font-size:11px; line-height:20px; }
 .fp-status { position:absolute; bottom:20px; left:20px; font-size:14px; color:var(--on-600); margin:0; }
 .fp-map-tools { display:none; }
 @media (max-width:600px), (max-width:1024px) and (pointer:coarse), (max-height:520px) and (pointer:coarse) {
@@ -94,9 +88,6 @@
   .fp-map-tools button { display:grid; place-items:center; width:44px; height:44px; padding:0; }
   .fp-map-tools button + button { border-left:1px solid var(--border); }
   .fp-map-tools img { width:17px; height:17px; }
-  .fp-inset { width:56px; }
-  .fp-inset-map { height:62px; }
-  .fp-inset span { font-size:10px; line-height:18px; }
   .fp-status { top:64px; bottom:auto; }
 }
 @media (orientation:landscape) and (max-width:1024px) and (pointer:coarse), (orientation:landscape) and (max-height:520px) and (pointer:coarse) {

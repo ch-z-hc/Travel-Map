@@ -1,3 +1,12 @@
+@font-face {
+  font-family: TravelMapNames;
+  src: url('./fonts/place-names.woff2?v=1') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+.fp-selection, .fp-place-name, .fp-inset span, .fp-route-main > span:first-child {
+  font-family: TravelMapNames, var(--font-ui);
+}
 .page-travel-map {
   margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column;
   overflow:hidden; overscroll-behavior:none;

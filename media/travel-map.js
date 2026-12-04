@@ -167,6 +167,17 @@
     var footprints = chips.map(function (li) { return byId.get(li.dataset.ad); });
     var routePlaces = [], selectedCity = null, labels = [];
     var touchInput = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches;
+    var placeFont = 'TravelMapNames, sans-serif';
+    var canvasFont = placeFont;
+    // Use a different font key until the webfont is ready so cached canvas measurements stay valid.
+    if (document.fonts && !document.fonts.check('13px TravelMapNames')) {
+      canvasFont = 'system-ui, sans-serif';
+      document.fonts.load('13px TravelMapNames').then(function (faces) {
+        if (!faces.length) return;
+        canvasFont = placeFont;
+        if (labels.length) rebuildLabels();
+      }, function () { /* Keep the system font if the download fails. */ });
+    }
     function labelSeries() {
       var places = new Set(selectedCity ? [selectedCity] : []);
       if (compact.matches || touchInput) {
@@ -178,7 +189,7 @@
         silent: true, symbolSize: 4, animation: false,
         itemStyle: { color: '#174c72', opacity: 1 },
         label: { show: true, formatter: '{b}', position: 'top', distance: 2,
-          fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: 400,
+          fontFamily: canvasFont, fontSize: 13, fontWeight: 400,
           color: '#293e47', textBorderColor: '#fff', textBorderWidth: 3 },
         labelLayout: { hideOverlap: true },
         data: labels.map(function (city) {

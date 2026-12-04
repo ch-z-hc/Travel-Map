@@ -1,0 +1,420 @@
+(function () {
+  'use strict';
+  var assetBase = document.currentScript.src;
+  var map = document.getElementById('chinaMap');
+  var selection = document.getElementById('fpSelection');
+  var inset = document.getElementById('fpInset');
+  var status = document.getElementById('fpStatus');
+  var chips = Array.from(document.querySelectorAll('#fpChips [data-ad]'));
+  var visited = new Set(chips.map(function (li) { return li.dataset.ad; }));
+  var byId = new Map();
+  var style = getComputedStyle(document.querySelector('.fp'));
+  var colors = {};
+  ['on', 'on-hi', 'off', 'off-hi', 'line', 'province', 'islands', 'focus'].forEach(function (name) {
+    colors[name] = style.getPropertyValue('--fp-' + name).trim();
+  });
+  function fail(error) {
+    status.hidden = false;
+    status.textContent = '地图加载失败，请刷新重试';
+    console.error(error);
+  }
+  function loadFullMaps() {
+    return Promise.all(['china-cities.json?v=merged-1', 'china-provinces.json?v=merged-1'].map(function (url) {
+      return fetch(new URL(url, assetBase)).then(function (response) {
+        if (!response.ok) throw new Error('Map download failed');
+        return response.json();
+      });
+    })).then(function (files) { return { cities: files[0], provinces: files[1] }; });
+  }
+  function splitMaps(json, provinces) {
+    var southern = [], mainland = [];
+    json.features.forEach(function (feature) {
+      var id = feature.properties.adcode;
+      (id === '460300' || id === 'islands' ? southern : mainland).push({
+        type: 'Feature', properties: { name: id, cp: feature.properties.cp }, geometry: feature.geometry
+      });
+    });
+    provinces.features.forEach(function (f) {
+      if (!f.properties.name) return;
+      var polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+      // Province outlines share the city's draw group, so zoom never relayouts their vertices.
+      polygons = polygons.filter(function (polygon) {
+        return !polygon[0].some(function (point) { return point[1] < 17; });
+      });
+      mainland.push({ type: 'Feature', properties: { name: 'province-' + f.properties.name },
+        geometry: { type: 'MultiPolygon', coordinates: polygons } });
+    });
+    return {
+      mainland: { type: 'FeatureCollection', features: mainland },
+      south: { type: 'FeatureCollection', features: southern }
+    };
+  }
+  function boot(overview) {
+    overview.cities.features.forEach(function (feature) {
+      var p = feature.properties;
+      if (p.adcode === 'islands') return;
+      var name = p.adcode === '710000' ? '台湾' : p.name;
+      byId.set(p.adcode, { name: name, short: name.replace(/市$/, ''), cp: p.cp });
+    });
+    if (Array.from(visited).some(function (id) { return !byId.has(id); })) throw new Error('Missing published city');
+    var maps = splitMaps(overview.cities, overview.provinces);
+    echarts.registerMap('travel-cities', maps.mainland);
+    echarts.registerMap('travel-south', maps.south);
+    var compact = matchMedia('(max-width:600px), (max-width:1024px) and (pointer:coarse), (max-height:520px) and (pointer:coarse)');
+    // Size the canvas for the initial desktop sidebar before painting the map.
+    document.getElementById('fpRoutesPanel').hidden = compact.matches;
+    var chart = echarts.init(map, null, { useDirtyRect: true });
+    var southChart = echarts.init(inset);
+    var surface = chart.getZr().painter.getViewportRoot();
+    surface.style.transformOrigin = '0 0';
+    surface.style.willChange = 'transform';
+    var preview = null, repaintTimer, wheelFrame = 0;
+    var placeName = document.createElement('div');
+    placeName.className = 'fp-place-name';
+    placeName.hidden = true;
+    map.appendChild(placeName);
+    var mousePoint = null, hoverFrame = 0;
+    var mouseDragged = false;
+    var dragPoint = null;
+    map.addEventListener('mousedown', function (event) {
+      if (event.button !== 0) return;
+      mouseDragged = false;
+      dragPoint = [event.clientX, event.clientY];
+    }, { capture: true });
+    function endDrag() {
+      if (!dragPoint) return;
+      dragPoint = null;
+      commitPreview();
+    }
+    window.addEventListener('mouseup', endDrag, { capture: true });
+    window.addEventListener('blur', endDrag);
+    var hovered = null;
+    function hover(id) {
+      if (hovered === id) return;
+      if (hovered) chart.dispatchAction({ type: 'downplay', geoIndex: 0, name: hovered });
+      hovered = id;
+      if (hovered) chart.dispatchAction({ type: 'highlight', geoIndex: 0, name: hovered });
+    }
+    function updatePlaceName() {
+      if (!mousePoint) { hover(null); placeName.hidden = true; return; }
+      var rect = map.getBoundingClientRect();
+      var x = mousePoint[0] - rect.left, y = mousePoint[1] - rect.top;
+      var pixel = preview ? [(x - preview.x) / preview.scale, (y - preview.y) / preview.scale] : [x, y];
+      var point = chart.convertFromPixel({ geoIndex: 0 }, pixel);
+      var region = chart.getModel().getComponent('geo').coordinateSystem.getRegionByCoord(point);
+      var city = region && byId.get(region.name);
+      hover(city ? region.name : null);
+      placeName.hidden = !city;
+      if (!city) return;
+      if (placeName.textContent !== city.name) placeName.textContent = city.name;
+      placeName.style.left = Math.max(8, Math.min(x + 14, rect.width - placeName.offsetWidth - 8)) + 'px';
+      placeName.style.top = Math.max(8, Math.min(y - placeName.offsetHeight - 10, rect.height - placeName.offsetHeight - 8)) + 'px';
+    }
+    window.addEventListener('mousemove', function (event) {
+      var onMap = map.contains(event.target);
+      if (!dragPoint && !onMap) return;
+      mousePoint = onMap ? [event.clientX, event.clientY] : null;
+      if (dragPoint && !(event.buttons & 1)) endDrag();
+      if (dragPoint) {
+        var dx = event.clientX - dragPoint[0], dy = event.clientY - dragPoint[1];
+        dragPoint = [event.clientX, event.clientY];
+        if (dx || dy) {
+          mouseDragged = true;
+          previewRoam(dx, dy, 1, 0, 0);
+        }
+      } else if (!hoverFrame) {
+        hoverFrame = requestAnimationFrame(function () {
+          hoverFrame = 0;
+          updatePlaceName();
+        });
+      }
+    }, { capture: true });
+    map.addEventListener('mouseleave', function () { mousePoint = null; updatePlaceName(); });
+    function data(features) {
+      return features.map(function (f) {
+        var id = f.properties.name;
+        var on = visited.has(id);
+        var southern = id === 'islands' || id === '460300';
+        var province = id.indexOf('province-') === 0;
+        return {
+          name: id, value: on ? 1 : 0,
+          silent: province || id === 'islands',
+          label: { show: false, color: on ? '#fff' : '#244942', fontSize: 13,
+            textBorderColor: on ? colors['on-hi'] : '#fff', textBorderWidth: 2 },
+          itemStyle: {
+            areaColor: province ? 'transparent' : id === 'islands' ? colors.islands : on ? colors.on : colors.off,
+            borderColor: province ? colors.province : southern ? colors.islands : on ? colors.on : colors.line,
+            borderWidth: province ? 1.1 : southern ? .8 : .6,
+            shadowBlur: 0
+          },
+          emphasis: { itemStyle: { areaColor: on ? colors['on-hi'] : colors['off-hi'],
+            borderColor: on ? colors['on-hi'] : province ? colors.province : colors.focus,
+            borderWidth: province ? 1.1 : 1.5, shadowBlur: 0 } }
+        };
+      });
+    }
+    var geo = {
+      map: 'travel-cities', roam: false, selectedMode: false, layoutCenter: ['50%', '50%'],
+      layoutSize: compact.matches ? '96%' : '90%', boundingCoords: overview.bounds,
+      scaleLimit: { min: 1, max: 16 }, label: { show: false },
+      emphasis: { disabled: true, label: { show: false } }, regions: data(maps.mainland.features)
+    };
+    southChart.setOption({ animation: false, geo: {
+      map: 'travel-south', roam: false, selectedMode: false, layoutCenter: ['50%', '50%'],
+      layoutSize: '92%', label: { show: false }, emphasis: { label: { show: false } },
+      regions: data(maps.south.features)
+    } });
+    var footprints = chips.map(function (li) { return byId.get(li.dataset.ad); });
+    var routePlaces = [], selectedCity = null, labels = [];
+    var touchInput = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches;
+    function labelSeries() {
+      var places = new Set(selectedCity ? [selectedCity] : []);
+      if (compact.matches || touchInput) {
+        (routePlaces.length ? routePlaces : footprints).forEach(function (city) { places.add(city); });
+      }
+      labels = Array.from(places);
+      return {
+        id: 'city-names', type: 'scatter', coordinateSystem: 'geo', geoIndex: 0, z: 8,
+        silent: true, symbolSize: 4, animation: false,
+        itemStyle: { color: '#174c72', opacity: 1 },
+        label: { show: true, formatter: '{b}', position: 'top', distance: 2,
+          fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: 400,
+          color: '#293e47', textBorderColor: '#fff', textBorderWidth: 3 },
+        labelLayout: { hideOverlap: true },
+        data: labels.map(function (city) {
+          return { name: city.short, value: city.cp, label: { show: city !== selectedCity },
+            symbolSize: city === selectedCity ? 5 : 4 };
+        })
+      };
+    }
+    function rebuildLabels() {
+      chart.setOption({ series: [labelSeries()] });
+    }
+    function cityAtLabel(x, y) {
+      var series = chart.getModel().getSeriesByType('scatter')[0];
+      var data = series.getData();
+      return labels.find(function (city, index) {
+        var symbol = data.getItemGraphicEl(index);
+        var text = symbol && symbol.getSymbolPath().getTextContent();
+        if (!text || text.ignore) return false;
+        var bounds = text.getBoundingRect().clone();
+        bounds.applyTransform(text.getComputedTransform());
+        return bounds.contain(x, y);
+      });
+    }
+    function positionSelection() {
+      if (!selectedCity) return;
+      var point = chart.convertToPixel({ geoIndex: 0 }, selectedCity.cp);
+      if (preview) point = [point[0] * preview.scale + preview.x, point[1] * preview.scale + preview.y];
+      var width = map.clientWidth, height = map.clientHeight;
+      selection.hidden = point[0] < 0 || point[0] > width || point[1] < 0 || point[1] > height;
+      if (selection.hidden) return;
+      selection.style.left = Math.max(8, Math.min(point[0] - selection.offsetWidth / 2, width - selection.offsetWidth - 8)) + 'px';
+      selection.style.top = Math.max(4, point[1] - selection.offsetHeight - 9) + 'px';
+    }
+    function selectCity(city) {
+      selectedCity = city || null;
+      selection.textContent = city ? city.name : '';
+      selection.hidden = !city;
+    }
+    chart.setOption({ animation: false, geo: geo, series: [labelSeries()] });
+    var nationalCenter = chart.getModel().getComponent('geo').coordinateSystem.getCenter().slice();
+    var detailLoaded = false, detailPending = false, detailTimer, retryAfter = 0;
+    function updateResolution() {
+      var model = chart.getModel().getComponent('geo');
+      var close = model.coordinateSystem.getZoom() >= 4;
+      if (close && !detailLoaded) {
+        if (detailPending || Date.now() < retryAfter) return;
+        detailPending = true;
+        loadFullMaps().then(function (files) {
+          echarts.registerMap('travel-detail', splitMaps(files.cities, files.provinces).mainland);
+          detailLoaded = true;
+          scheduleResolution();
+        }).catch(function () { retryAfter = Date.now() + 5000; })
+          .finally(function () { detailPending = false; });
+        return;
+      }
+      var name = close ? 'travel-detail' : 'travel-cities';
+      if (model.get('map') === name) return;
+      hover(null);
+      chart.setOption({ geo: { map: name, center: model.coordinateSystem.getCenter(), zoom: model.coordinateSystem.getZoom() } });
+      updatePlaceName();
+    }
+    function scheduleResolution() {
+      clearTimeout(detailTimer);
+      if (preview || !overview.bounds) return;
+      var model = chart.getModel().getComponent('geo');
+      if ((model.coordinateSystem.getZoom() >= 4) !== (model.get('map') === 'travel-detail')) {
+        // Wait for the gesture to settle before replacing region paths.
+        detailTimer = setTimeout(updateResolution, 180);
+      }
+    }
+    chart.on('rendered', positionSelection);
+    chart.on('rendered', scheduleResolution);
+    window.initTravelRoutes(chart, byId, compact, function (places) {
+      routePlaces = places;
+      selectCity(null);
+      return labelSeries();
+    });
+    function focus(city) {
+      if (!city) return;
+      commitPreview();
+      selectCity(city);
+      mousePoint = null;
+      updatePlaceName();
+      chart.setOption({ geo: { center: city.cp }, series: [labelSeries()] });
+      positionSelection();
+    }
+    chart.on('click', function (p) {
+      if (!mouseDragged) focus(byId.get(p.name));
+    });
+    southChart.on('click', function (p) { focus(byId.get(p.name)); });
+    function roam(view) {
+      chart.dispatchAction(Object.assign({ type: 'geoRoam', componentType: 'geo', geoIndex: 0 }, view));
+      // The pinned ECharts geo view needs its draw group transformed explicitly.
+      // Reuse paths rather than rebuilding every city with setOption on each zoom.
+      var model = chart.getModel().getComponent('geo');
+      var transform = model.coordinateSystem.getRoamTransform();
+      chart.getViewOfComponentModel(model)._mapDraw.group.attr({
+        x: transform[4], y: transform[5], scaleX: transform[0], scaleY: transform[3]
+      });
+      updatePlaceName();
+    }
+    // Pan and zoom the already painted canvas between vector redraws.
+    // Commit periodically to bring offscreen regions into view and restore sharp labels.
+    function previewRoam(dx, dy, factor, x, y, wheel) {
+      if (!preview) {
+        var zoom = chart.getModel().getComponent('geo').coordinateSystem.getZoom();
+        preview = { x: 0, y: 0, scale: 1, zoom: zoom };
+        clearTimeout(detailTimer);
+      }
+      var p = preview;
+      p.originX = x;
+      p.originY = y;
+      var scale = Math.max(1, Math.min(16, p.zoom * p.scale * factor)) / p.zoom;
+      var ratio = scale / p.scale;
+      p.x = x + (p.x + dx - x) * ratio;
+      p.y = y + (p.y + dy - y) * ratio;
+      p.scale = scale;
+      surface.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0) scale(' + scale + ')';
+      positionSelection();
+      // A wheel zoom leaves the region under its anchor unchanged.
+      if (!wheel) updatePlaceName();
+      var w = chart.getWidth(), h = chart.getHeight();
+      var exposed = Math.max(p.x, p.y, w - (p.x + scale * w), h - (p.y + scale * h));
+      clearTimeout(repaintTimer);
+      if (scale > (wheel ? 2.5 : 1.7) || scale < .7 || exposed > 48) commitPreview();
+      else repaintTimer = setTimeout(commitPreview, wheel ? 180 : 120);
+    }
+    function commitPreview() {
+      if (!preview) return;
+      var p = preview;
+      preview = null;
+      clearTimeout(repaintTimer);
+      if (p.scale !== 1) {
+        roam({ zoom: p.scale, originX: p.originX, originY: p.originY });
+        p.x -= (1 - p.scale) * p.originX;
+        p.y -= (1 - p.scale) * p.originY;
+      }
+      if (Math.abs(p.x) + Math.abs(p.y) > 1e-7) roam({ dx: p.x, dy: p.y });
+      chart.getZr().flush();
+      surface.style.transform = '';
+      positionSelection();
+      scheduleResolution();
+    }
+    function zoomAtCenter(factor) {
+      commitPreview();
+      roam({ zoom: factor, originX: map.clientWidth / 2, originY: map.clientHeight / 2 });
+      scheduleResolution();
+    }
+    document.getElementById('fpZoomIn').addEventListener('click', function () { zoomAtCenter(1.6); });
+    document.getElementById('fpZoomOut').addEventListener('click', function () { zoomAtCenter(1 / 1.6); });
+    document.getElementById('fpReset').addEventListener('click', function () {
+      commitPreview();
+      selectCity(null);
+      chart.setOption({ geo: { center: nationalCenter, zoom: 1 }, series: [labelSeries()] });
+    });
+    compact.addEventListener('change', function () {
+      chart.setOption({ geo: { layoutSize: compact.matches ? '96%' : '90%' }, series: [labelSeries()] });
+    });
+    var wheelFactor = 1, wheelX = 0, wheelY = 0;
+    function flushWheel() {
+      if (!wheelFrame) return;
+      cancelAnimationFrame(wheelFrame);
+      previewRoam(0, 0, wheelFactor, wheelX, wheelY, true);
+      wheelFactor = 1;
+      wheelFrame = 0;
+    }
+    map.addEventListener('wheel', function (event) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      var delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? map.clientHeight : 1);
+      var factor = Math.exp(-Math.max(-120, Math.min(120, delta)) * .002);
+      var rect = map.getBoundingClientRect();
+      var x = event.clientX - rect.left, y = event.clientY - rect.top;
+      if (x !== wheelX || y !== wheelY) flushWheel();
+      if (!mousePoint || mousePoint[0] !== event.clientX || mousePoint[1] !== event.clientY) {
+        mousePoint = [event.clientX, event.clientY];
+        updatePlaceName();
+      }
+      wheelX = x; wheelY = y; wheelFactor *= factor;
+      if (!wheelFrame) wheelFrame = requestAnimationFrame(flushWheel);
+    }, { capture: true, passive: false });
+    function finishWheel() {
+      flushWheel();
+      commitPreview();
+    }
+    document.addEventListener('pointerdown', finishWheel, { capture: true });
+    document.addEventListener('keydown', finishWheel, { capture: true });
+    // One finger pans the map; two fingers pinch to zoom.
+    var touch = null, tap = null;
+    function gesture(touches) {
+      var a = touches[0], b = touches[1];
+      return { count: touches.length, x: b ? (a.clientX + b.clientX) / 2 : a.clientX,
+        y: b ? (a.clientY + b.clientY) / 2 : a.clientY,
+        distance: b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0 };
+    }
+    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (type) {
+      map.addEventListener(type, function (event) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        mousePoint = null; updatePlaceName();
+        if (!touchInput) { touchInput = true; rebuildLabels(); }
+        var next = event.touches.length ? gesture(event.touches) : null;
+        if (type === 'touchstart') tap = !touch && next && next.count === 1
+          ? { x: next.x, y: next.y, time: Date.now() } : null;
+        if (type === 'touchcancel' || next && (next.count !== 1 || tap && Math.hypot(next.x - tap.x, next.y - tap.y) > 8)) tap = null;
+        if (type === 'touchmove' && touch && next && touch.count === next.count) {
+          var dx = next.x - touch.x, dy = next.y - touch.y;
+          var factor = next.count === 2 && touch.distance > 0 ? next.distance / touch.distance : 1;
+          var rect = map.getBoundingClientRect();
+          if (dx || dy || factor !== 1) previewRoam(dx, dy, factor, next.x - rect.left, next.y - rect.top);
+        }
+        if (!next || type === 'touchstart') commitPreview();
+        if (type === 'touchend' && !next && tap && Date.now() - tap.time < 500) {
+          var rect = map.getBoundingClientRect();
+          var point = chart.convertFromPixel({ geoIndex: 0 }, [touch.x - rect.left, touch.y - rect.top]);
+          var region = chart.getModel().getComponent('geo').coordinateSystem.getRegionByCoord(point);
+          var city = cityAtLabel(touch.x - rect.left, touch.y - rect.top) || (region && byId.get(region.name));
+          if (city) focus(city);
+          else if (selectedCity) {
+            selectCity(null);
+            rebuildLabels();
+          }
+        }
+        if (!next) tap = null;
+        touch = next;
+      }, { capture: true, passive: false });
+    });
+    status.hidden = true;
+    var observer = new ResizeObserver(function () {
+      if (chart.getWidth() !== map.clientWidth || chart.getHeight() !== map.clientHeight) {
+        commitPreview();
+        chart.resize();
+      }
+      if (southChart.getWidth() !== inset.clientWidth || southChart.getHeight() !== inset.clientHeight) southChart.resize();
+      updatePlaceName();
+    });
+    observer.observe(map);
+    observer.observe(inset);
+  }
+  Promise.resolve(window.travelOverview || loadFullMaps()).then(boot).catch(fail);
+})();

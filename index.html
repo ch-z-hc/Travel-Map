@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Travel Map</title>
+  <link rel="icon" href="./media/site-logo.svg">
+  <link rel="stylesheet" href="./media/base.css">
+  <link rel="stylesheet" href="./media/project-nav.css">
+  <link rel="stylesheet" href="./media/map.css">
+  <script src="./media/vendor/echarts.min.js" defer></script>
+</head>
+<body class="page-travel-map">
+<header class="project-bar"><div class="project-bar-inner">
+    <a class="project-home" href="https://chzhc.cn/" aria-label="返回主站"><img src="./media/site-logo.svg" width="32" height="32" alt=""></a>
+    <div class="project-picker">
+      <button type="button" popovertarget="project-menu" aria-label="Travel Map，切换项目">Travel Map</button>
+      <nav class="project-menu" id="project-menu" popover aria-label="项目导航">
+          <a href="https://chzhc.cn/projects/">Projects</a>
+          <a href="https://chzhc.cn/xmu-am/">XMU-AM</a>
+          <a href="https://chzhc.cn/xcpc-vp/">XCPC VP</a>
+          <a href="./" aria-current="page">Travel Map</a>
+          <a href="https://chzhc.cn/xcpc/">XCPC Template</a>
+      </nav>
+    </div>
+    <button class="fp-routes" id="fpRoutesToggle" type="button" aria-expanded="false" aria-controls="fpRoutesPanel">线路</button>
+    <a class="project-github" href="https://github.com/ch-z-hc/Travel-Map" target="_blank" rel="noopener" aria-label="Travel Map GitHub 仓库"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.16-.89-1.16-.73-.5.06-.49.06-.49.8.06 1.22.82 1.22.82.71 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.96 0-.88.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.73c.68 0 1.36.09 2 .27 1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.08-1.87 3.75-3.65 3.95.29.25.54.74.54 1.49v2.32c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg><span>GitHub</span></a>
+  </div></header>
+<main class="fp">
+  <div class="fp-map-view">
+    <h1 class="sr-only">旅行足迹</h1>
+    <div id="chinaMap" data-no-spacing class="fp-map" role="img" aria-label="中国市级足迹地图，台湾区域按整体展示"></div>
+    <output id="fpSelection" data-no-spacing class="fp-selection" aria-live="polite" hidden></output>
+    <div class="fp-inset"><div id="fpInset" class="fp-inset-map" role="img" aria-label="南海诸岛附图"></div><span>南海诸岛</span></div>
+    <p id="fpStatus" class="fp-status" role="status" aria-live="polite">正在加载地图</p>
+    <div class="fp-map-tools" role="group" aria-label="地图视图">
+      <button type="button" id="fpZoomIn" aria-label="放大地图"><img src="./media/travel-icons/plus.svg" alt=""></button>
+      <button type="button" id="fpZoomOut" aria-label="缩小地图"><img src="./media/travel-icons/minus.svg" alt=""></button>
+      <button type="button" id="fpReset" aria-label="返回全国视图"><img src="./media/travel-icons/maximize.svg" alt=""></button>
+    </div>
+  </div>
+  <section class="fp-route-panel" id="fpRoutesPanel" aria-label="线路" hidden>
+    <div class="fp-route-heading"><h2>线路</h2><span id="fpRouteCount"></span><button id="fpRoutesClose" aria-label="关闭线路面板" type="button">×</button></div>
+    <div class="fp-route-controls">
+      <div class="fp-route-filters" role="group" aria-label="交通方式"><button data-route-type="all" aria-pressed="true">全部</button><button data-route-type="rail" aria-pressed="false">火车</button><button data-route-type="flight" aria-pressed="false">飞机</button></div>
+      <select id="fpRouteYear" aria-label="线路年份"><option value="all">所有年份</option></select>
+    </div>
+    <p class="fp-route-note" id="fpRouteState" role="status" aria-live="polite"></p>
+    <ul class="fp-route-list" id="fpRouteList"></ul>
+  </section>
+  <ul id="fpChips" hidden>
+    <li data-ad="110000">北京</li>
+    <li data-ad="120000">天津</li>
+  </ul>
+</main>
+<script src="./media/travel-overview.js?v=1" defer></script>
+<script src="./media/travel-map-routes.js?v=project-1" defer></script>
+<script src="./media/travel-map.js?v=project-1" defer></script>
+</body>
+</html>

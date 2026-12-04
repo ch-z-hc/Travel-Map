@@ -1,0 +1,55 @@
+/* Shared project navigation for the three chzhc.cn project pages. */
+.project-bar {
+  background: white;
+  border-bottom: 1px solid #dedede;
+  color: #333;
+}
+.project-bar-inner {
+  max-width: 1280px;
+  min-height: 56px;
+  margin: auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.project-home, .project-github, .project-picker > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.project-home { padding-right: 12px; position: relative; }
+.project-home::after { content: ""; position: absolute; right: 0; height: 24px; border-right: 1px solid #ddd; }
+.project-home img { width: 32px; height: 32px; }
+.project-picker { position: relative; margin-right: auto; }
+.project-picker > button {
+  anchor-name: --project-picker;
+  gap: 7px; padding: 0 6px; border: 0; background: transparent; color: inherit;
+  cursor: pointer; font: inherit; font-weight: 600;
+}
+.project-picker > button::after {
+  content: ""; width: 6px; height: 6px; border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+}
+.project-menu {
+  position: fixed; inset: 50px auto auto max(64px, calc((100vw - 1280px) / 2 + 77px));
+  position-anchor: --project-picker; top: anchor(bottom, 50px); left: anchor(left, 64px);
+  margin: 0; padding: 4px;
+  width: max-content; min-width: 155px; border: 1px solid #ddd; border-radius: 5px;
+  background: white; color: #333; box-shadow: 0 4px 16px #0001;
+}
+.project-menu a { display: block; padding: 9px 12px; color: inherit; text-decoration: none; }
+.project-menu a:first-child { border-bottom: 1px solid #eee; }
+.project-menu a[aria-current], .project-menu a:hover { background: #eff5fc; color: #1867c0; }
+.project-github { gap: 6px; color: #555; text-decoration: none; }
+.project-github svg { width: 17px; height: 17px; fill: currentColor; }
+.project-bar a:focus-visible, .project-bar button:focus-visible { outline: 2px solid #1867c0; outline-offset: 1px; }
+@media (max-width: 800px) {
+  .project-bar-inner { padding-inline: 12px; gap: 8px; }
+  .project-github { min-width: 44px; }
+  .project-github span { display: none; }
+}

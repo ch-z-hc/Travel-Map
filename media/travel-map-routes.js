@@ -176,7 +176,7 @@
       if (p.data && Number.isInteger(p.data.routeIndex)) selectRoute(p.data.routeIndex, false);
     });
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && !panel.hidden) closeRoutes();
+      if (event.key === 'Escape' && !panel.hidden && !document.querySelector('.project-menu:popover-open')) closeRoutes();
     });
     if (!compact.matches) openRoutes(false);
   };

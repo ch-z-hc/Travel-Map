@@ -59,7 +59,8 @@
     var compact = matchMedia('(max-width:600px), (max-width:1024px) and (pointer:coarse), (max-height:520px) and (pointer:coarse)');
     // Size the canvas for the initial desktop sidebar before painting the map.
     document.getElementById('fpRoutesPanel').hidden = compact.matches;
-    var chart = echarts.init(map, null, { useDirtyRect: true });
+    // At fractional pixel ratios, clipping a hover redraw can leave a seam across neighboring cities.
+    var chart = echarts.init(map);
     var surface = chart.getZr().painter.getViewportRoot();
     surface.style.transformOrigin = '0 0';
     surface.style.willChange = 'transform';

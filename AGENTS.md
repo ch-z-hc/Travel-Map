@@ -23,8 +23,9 @@
 
 ```sh
 npx playwright install chromium
+node tools/travel-map-hover.test.cjs
 node tools/travel-map-selection.test.cjs
 node tools/travel-map-zoom.test.cjs
 ```
 
-两份浏览器测试默认访问 `http://127.0.0.1:8000/`，也接受页面 URL 作为首个参数。顶栏改动另查桌面和手机视口的菜单、返回主站、GitHub、线路开关，以及地图上边缘是否紧接顶栏。
+浏览器测试默认访问 `http://127.0.0.1:8000/`，也接受页面 URL 作为首个参数。顶栏改动另查桌面和手机视口的菜单、返回主站、GitHub、线路开关，以及地图上边缘是否紧接顶栏。

@@ -46,7 +46,7 @@
     }
     function validDate(r) {
       if (typeof r.date !== 'string') return false;
-      if (r.status === 'planned' && /^\d{4}$/.test(r.date)) return true;
+      if (/^\d{4}$/.test(r.date)) return true;
       return /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number.isFinite(Date.parse(r.date)) &&
         new Date(r.date).toISOString().slice(0, 10) === r.date;
     }

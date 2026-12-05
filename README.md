@@ -10,7 +10,7 @@
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-仓库附带一条虚构的北京至天津铁路行程。编辑 `index.html` 中的 `#fpChips` 设置去过的城市，`data-ad` 对应地图中的行政区代码。行程单独保存在 `media/travel-routes.json`。起终点填城市名，交通方式为 `rail` 或 `flight`，状态为 `completed` 或 `planned`。计划行程的日期可只填年份。
+仓库附带一条虚构的北京至天津铁路行程。编辑 `index.html` 中的 `#fpChips` 设置去过的城市，`data-ad` 对应地图中的行政区代码。行程单独保存在 `media/travel-routes.json`。起终点填城市名，交通方式为 `rail` 或 `flight`，状态为 `completed` 或 `planned`。行程日期可填写完整日期或只填年份。
 
 ## 地图数据
 

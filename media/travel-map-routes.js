@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var assetBase = document.currentScript.src;
-  window.initTravelRoutes = function (chart, byId, compact, routePlaceLabels) {
+  window.initTravelRoutes = function (chart, byId, compact, routePlaceLabels, updateFootprints) {
     var toggle = document.getElementById('fpRoutesToggle');
     var panel = document.getElementById('fpRoutesPanel');
     var state = document.getElementById('fpRouteState');
@@ -140,23 +140,28 @@
     function closeRoutes() {
       panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); render(); toggle.focus();
     }
-    async function openRoutes(moveFocus) {
+    function openRoutes(moveFocus) {
       panel.hidden = false;
       toggle.setAttribute('aria-expanded', 'true');
       if (moveFocus) document.getElementById('fpRoutesClose').focus({ preventScroll: true });
-      if (!loaded) {
-        if (pending) return;
-        pending = true; state.textContent = '正在加载线路';
-        try {
-          var response = await fetch(new URL('travel-routes.json', assetBase), { cache: 'no-cache' });
-          if (!response.ok) throw new Error('线路下载失败');
-          records = validate(await response.json()); spreadRoutes(); loaded = true; updateYears();
-        } catch (e) {
-          state.textContent = '线路加载失败，请关闭后重试';
-          return;
-        } finally { pending = false; }
-      }
-      render();
+      if (loaded) render();
+      else loadRoutes();
+    }
+    async function loadRoutes() {
+      if (pending) return;
+      pending = true; state.textContent = '正在加载线路';
+      try {
+        var response = await fetch(new URL('travel-routes.json', assetBase), { cache: 'no-cache' });
+        if (!response.ok) throw new Error('线路下载失败');
+        records = validate(await response.json());
+        spreadRoutes();
+        updateYears();
+        updateFootprints(records);
+        loaded = true;
+        if (!panel.hidden) render();
+      } catch (e) {
+        state.textContent = '线路加载失败，请关闭后重试';
+      } finally { pending = false; }
     }
     toggle.addEventListener('click', function () { if (panel.hidden) openRoutes(true); else closeRoutes(); });
     document.getElementById('fpRoutesClose').addEventListener('click', closeRoutes);
@@ -178,6 +183,7 @@
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && !panel.hidden && !document.querySelector('.project-menu:popover-open')) closeRoutes();
     });
-    if (!compact.matches) openRoutes(false);
+    if (compact.matches) loadRoutes();
+    else openRoutes(false);
   };
 })();

@@ -7,7 +7,7 @@
   <link rel="icon" href="./media/site-logo.svg">
   <link rel="stylesheet" href="./media/base.css">
   <link rel="stylesheet" href="./media/project-nav.css">
-  <link rel="stylesheet" href="./media/map.css?v=main-map-1">
+  <link rel="stylesheet" href="./media/map.css?v=visit-frequency-1">
   <script src="./media/vendor/echarts.min.js" defer></script>
 </head>
 <body class="page-travel-map">
@@ -30,6 +30,9 @@
   <div class="fp-map-view">
     <h1 class="sr-only">旅行足迹</h1>
     <div id="chinaMap" data-no-spacing class="fp-map" role="img" aria-label="中国市级足迹地图，台湾区域按整体展示"></div>
+    <div id="fpLegend" class="fp-legend" hidden>
+      <span>抵达次数</span><span>1</span><span class="fp-legend-ramp" aria-hidden="true"></span><span id="fpLegendMax"></span>
+    </div>
     <output id="fpSelection" data-no-spacing class="fp-selection" aria-live="polite" hidden></output>
     <p id="fpStatus" class="fp-status" role="status" aria-live="polite">正在加载地图</p>
     <div class="fp-map-tools" role="group" aria-label="地图视图">
@@ -53,7 +56,7 @@
   </ul>
 </main>
 <script src="./media/travel-overview.js?v=2" defer></script>
-<script src="./media/travel-map-routes.js?v=project-3" defer></script>
-<script src="./media/travel-map.js?v=hover-redraw-1" defer></script>
+<script src="./media/travel-map-routes.js?v=visit-frequency-1" defer></script>
+<script src="./media/travel-map.js?v=visit-frequency-1" defer></script>
 </body>
 </html>

@@ -34,7 +34,7 @@ async function check(browser) {
       await page.mouse.move(...point);
       await page.waitForFunction(() => {
         const label = document.querySelector('.fp-place-name');
-        return !label.hidden && label.textContent === '福州市';
+        return !label.hidden && label.textContent.split(' · ')[0] === '福州市';
       });
       const badColumn = await map.evaluate(async el => {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

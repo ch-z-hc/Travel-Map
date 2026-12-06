@@ -26,7 +26,7 @@ async function check(browser, width, height, touch) {
       else await page.mouse.click(...point);
 
       const label = page.locator('#fpSelection');
-      await page.waitForFunction(name => document.getElementById('fpSelection').textContent === name, name);
+      await page.waitForFunction(name => document.getElementById('fpSelection').textContent.split(' · ')[0] === name, name);
       assert(await label.isVisible(), name);
       const box = await label.boundingBox();
       const mapBox = await page.locator('#chinaMap').boundingBox();

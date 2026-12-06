@@ -9,7 +9,7 @@
   var byId = new Map();
   var style = getComputedStyle(document.querySelector('.fp'));
   var colors = {};
-  ['on', 'on-hi', 'off', 'off-hi', 'line', 'province', 'focus'].forEach(function (name) {
+  ['on', 'once', 'frequent', 'off', 'off-hi', 'line', 'province', 'focus'].forEach(function (name) {
     colors[name] = style.getPropertyValue('--fp-' + name).trim();
   });
   function fail(error) {
@@ -85,6 +85,10 @@
     window.addEventListener('mouseup', endDrag, { capture: true });
     window.addEventListener('blur', endDrag);
     var hovered = null;
+    var maxArrivals = 0;
+    function cityCaption(city) {
+      return city.arrivals ? city.name + ' · 抵达 ' + city.arrivals + ' 次' : city.name;
+    }
     function hover(id) {
       if (hovered === id) return;
       if (hovered) chart.dispatchAction({ type: 'downplay', geoIndex: 0, name: hovered });
@@ -102,7 +106,8 @@
       hover(city ? region.name : null);
       placeName.hidden = !city;
       if (!city) return;
-      if (placeName.textContent !== city.name) placeName.textContent = city.name;
+      var caption = cityCaption(city);
+      if (placeName.textContent !== caption) placeName.textContent = caption;
       placeName.style.left = Math.max(8, Math.min(x + 14, rect.width - placeName.offsetWidth - 8)) + 'px';
       placeName.style.top = Math.max(8, Math.min(y - placeName.offsetHeight - 10, rect.height - placeName.offsetHeight - 8)) + 'px';
     }
@@ -131,19 +136,25 @@
         var id = f.properties.name;
         var on = visited.has(id);
         var province = id.indexOf('province-') === 0;
+        var count = on ? byId.get(id).arrivals || 0 : 0;
+        var fill = on ? colors.on : colors.off;
+        if (count) {
+          var fraction = Math.log(count) / Math.log(Math.max(2, maxArrivals));
+          fill = echarts.color.lerp(fraction, [colors.once, colors.frequent]);
+        }
         return {
-          name: id, value: on ? 1 : 0,
+          name: id, value: count,
           silent: province,
           label: { show: false, color: on ? '#fff' : '#244942', fontSize: 13,
-            textBorderColor: on ? colors['on-hi'] : '#fff', textBorderWidth: 2 },
+            textBorderColor: on ? colors.frequent : '#fff', textBorderWidth: 2 },
           itemStyle: {
-            areaColor: province ? 'transparent' : on ? colors.on : colors.off,
-            borderColor: province ? colors.province : on ? colors.on : colors.line,
+            areaColor: province ? 'transparent' : fill,
+            borderColor: province ? colors.province : on ? fill : colors.line,
             borderWidth: province ? 1.1 : .6,
             shadowBlur: 0
           },
-          emphasis: { itemStyle: { areaColor: on ? colors['on-hi'] : colors['off-hi'],
-            borderColor: on ? colors['on-hi'] : province ? colors.province : colors.focus,
+          emphasis: { itemStyle: { areaColor: on ? fill : colors['off-hi'],
+            borderColor: on ? colors.frequent : province ? colors.province : colors.focus,
             borderWidth: province ? 1.1 : 1.5, shadowBlur: 0 } }
         };
       });
@@ -215,7 +226,7 @@
     }
     function selectCity(city) {
       selectedCity = city || null;
-      selection.textContent = city ? city.name : '';
+      selection.textContent = city ? cityCaption(city) : '';
       selection.hidden = !city;
     }
     chart.setOption({ animation: false, geo: geo, series: [labelSeries()] });
@@ -256,6 +267,20 @@
       routePlaces = places;
       selectCity(null);
       return labelSeries();
+    }, function (records) {
+      var arrivals = new Map();
+      records.forEach(function (r) {
+        if (r.status === 'completed') arrivals.set(r.to, (arrivals.get(r.to) || 0) + 1);
+      });
+      footprints.forEach(function (city) {
+        city.arrivals = arrivals.get(city.short) || 0;
+        maxArrivals = Math.max(maxArrivals, city.arrivals);
+      });
+      document.getElementById('fpLegendMax').textContent = maxArrivals;
+      document.getElementById('fpLegend').hidden = maxArrivals < 2;
+      if (selectedCity) selectCity(selectedCity);
+      chart.setOption({ geo: { regions: data(mainland.features) } });
+      updatePlaceName();
     });
     function focus(city) {
       if (!city) return;

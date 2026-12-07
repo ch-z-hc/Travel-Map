@@ -13,10 +13,11 @@
 }
 .project-bar { flex:none; }
 .project-bar button.fp-routes {
-  min-height:44px; padding:0 6px; border:0; background:transparent;
-  font:inherit; color:inherit; cursor:pointer;
+  min-height:44px; padding:0 10px; border:0; border-radius:6px; background:transparent;
+  font:inherit; color:var(--on-600); cursor:pointer; transition:background .15s ease, color .15s ease;
 }
-.project-bar button.fp-routes[aria-expanded="true"] { color:var(--primary-dark); }
+.project-bar button.fp-routes:hover { background:var(--hover); color:var(--on-900); }
+.project-bar button.fp-routes[aria-expanded="true"] { color:var(--primary-dark); background:rgba(24,103,192,.07); }
 .fp {
   --fp-on:#cfe7de; --fp-once:#96cebc; --fp-frequent:#075e54;
   --fp-off:#eef1f1; --fp-off-hi:#def0ed; --fp-line:var(--surface);

@@ -1,12 +1,13 @@
-/* Shared project navigation for the three chzhc.cn project pages. */
+/* Shared project navigation for chzhc.cn project pages. */
 .project-bar {
   background: white;
-  border-bottom: 1px solid #dedede;
-  color: #333;
+  border-bottom: 1px solid rgba(0, 0, 0, .12);
+  box-shadow: 0 2px 12px rgba(33, 33, 33, .04);
+  color: rgba(33, 33, 33, .87);
 }
 .project-bar-inner {
   max-width: 1280px;
-  min-height: 56px;
+  min-height: 55px;
   margin: auto;
   padding: 0 20px;
   display: flex;
@@ -21,35 +22,45 @@
   justify-content: center;
   min-height: 44px;
   white-space: nowrap;
+  border-radius: 6px;
+  transition: background .15s ease, color .15s ease;
 }
-.project-home { padding-right: 12px; position: relative; }
-.project-home::after { content: ""; position: absolute; right: 0; height: 24px; border-right: 1px solid #ddd; }
-.project-home img { width: 32px; height: 32px; }
+.project-home { padding: 0 12px 0 4px; position: relative; border-radius: 6px; }
+.project-home:hover { background: rgba(0, 0, 0, .04); }
+.project-home::after { content: ""; position: absolute; right: 0; height: 22px; border-right: 1px solid rgba(0, 0, 0, .12); }
+.project-home img { width: 32px; height: 32px; display: block; }
 .project-picker { position: relative; margin-right: auto; }
 .project-picker > button {
   anchor-name: --project-picker;
-  gap: 7px; padding: 0 6px; border: 0; background: transparent; color: inherit;
+  gap: 7px; padding: 0 10px; border: 0; background: transparent; color: inherit;
   cursor: pointer; font: inherit; font-weight: 600;
 }
+.project-picker > button:hover { background: rgba(0, 0, 0, .04); }
 .project-picker > button::after {
   content: ""; width: 6px; height: 6px; border: solid currentColor;
   border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+  opacity: .72;
 }
 .project-menu {
-  position: fixed; inset: 50px auto auto max(64px, calc((100vw - 1280px) / 2 + 77px));
-  position-anchor: --project-picker; top: anchor(bottom, 50px); left: anchor(left, 64px);
-  margin: 0; padding: 4px;
-  width: max-content; min-width: 155px; border: 1px solid #ddd; border-radius: 5px;
-  background: white; color: #333; box-shadow: 0 4px 16px #0001;
+  position: fixed; inset: 52px auto auto max(64px, calc((100vw - 1280px) / 2 + 77px));
+  position-anchor: --project-picker; top: calc(anchor(bottom, 50px) + 4px); left: anchor(left, 64px);
+  margin: 0; padding: 5px;
+  width: max-content; min-width: 164px; border: 1px solid rgba(0, 0, 0, .12); border-radius: 8px;
+  background: white; color: rgba(33, 33, 33, .87); box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
 }
-.project-menu a { display: block; padding: 9px 12px; color: inherit; text-decoration: none; }
-.project-menu a:first-child { border-bottom: 1px solid #eee; }
-.project-menu a[aria-current], .project-menu a:hover { background: #eff5fc; color: #1867c0; }
-.project-github { gap: 6px; color: #555; text-decoration: none; }
+.project-menu a {
+  display: block; padding: 9px 12px; border-radius: 5px;
+  color: inherit; text-decoration: none;
+  transition: background .15s ease, color .15s ease;
+}
+.project-menu a:first-child { margin-bottom: 4px; padding-bottom: 10px; border-bottom: 1px solid #eee; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.project-menu a[aria-current], .project-menu a:hover { background: rgba(24, 103, 192, .07); color: #1867c0; }
+.project-github { gap: 6px; padding: 0 10px; color: rgba(33, 33, 33, .68); text-decoration: none; }
+.project-github:hover { background: rgba(0, 0, 0, .04); color: rgba(33, 33, 33, .87); text-decoration: none; }
 .project-github svg { width: 17px; height: 17px; fill: currentColor; }
 .project-bar a:focus-visible, .project-bar button:focus-visible { outline: 2px solid #1867c0; outline-offset: 1px; }
 @media (max-width: 800px) {
   .project-bar-inner { padding-inline: 12px; gap: 8px; }
-  .project-github { min-width: 44px; }
+  .project-github { min-width: 44px; padding: 0; }
   .project-github span { display: none; }
 }

@@ -1,7 +1,7 @@
 :root {
   --font-ui: system-ui, sans-serif;
   --bg: white; --surface: white; --on-900: #333; --on-600: #616161;
-  --border: #dedede; --hover: #f5f5f5; --primary: #1867c0; --primary-dark: #1f5592;
+  --border: #dedede; --hover: #f5f5f5; --primary: #1867c0; --primary-dark: #1f5592; --secondary: #48a9a6;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { font-family: var(--font-ui); color: var(--on-900); }

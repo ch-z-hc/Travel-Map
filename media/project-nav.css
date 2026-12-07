@@ -7,7 +7,7 @@
 }
 .project-bar-inner {
   max-width: 1280px;
-  min-height: 55px;
+  min-height: 63px;
   margin: auto;
   padding: 0 20px;
   display: flex;
@@ -28,7 +28,7 @@
 .project-home { padding: 0 12px 0 4px; position: relative; border-radius: 6px; }
 .project-home:hover { background: rgba(0, 0, 0, .04); }
 .project-home::after { content: ""; position: absolute; right: 0; height: 22px; border-right: 1px solid rgba(0, 0, 0, .12); }
-.project-home img { width: 32px; height: 32px; display: block; }
+.project-home img { width: 38px; height: 38px; display: block; }
 .project-picker { position: relative; margin-right: auto; }
 .project-picker > button {
   anchor-name: --project-picker;
@@ -60,7 +60,8 @@
 .project-github svg { width: 17px; height: 17px; fill: currentColor; }
 .project-bar a:focus-visible, .project-bar button:focus-visible { outline: 2px solid #1867c0; outline-offset: 1px; }
 @media (max-width: 800px) {
-  .project-bar-inner { padding-inline: 12px; gap: 8px; }
+  .project-bar-inner { min-height: 55px; padding-inline: 12px; gap: 8px; }
+  .project-home img { width: 32px; height: 32px; }
   .project-github { min-width: 44px; padding: 0; }
   .project-github span { display: none; }
 }

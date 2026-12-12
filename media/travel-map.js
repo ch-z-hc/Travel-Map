@@ -3,13 +3,14 @@
   var assetBase = document.currentScript.src;
   var map = document.getElementById('chinaMap');
   var selection = document.getElementById('fpSelection');
+  var cityPicker = document.getElementById('fpCities');
   var status = document.getElementById('fpStatus');
   var chips = Array.from(document.querySelectorAll('#fpChips [data-ad]'));
   var visited = new Set(chips.map(function (li) { return li.dataset.ad; }));
   var byId = new Map();
   var style = getComputedStyle(document.querySelector('.fp'));
   var colors = {};
-  ['on', 'once', 'frequent', 'off', 'off-hi', 'line', 'province', 'focus'].forEach(function (name) {
+  ['on', 'once', 'frequent', 'off', 'off-hi', 'line', 'province', 'focus', 'rail', 'flight'].forEach(function (name) {
     colors[name] = style.getPropertyValue('--fp-' + name).trim();
   });
   function fail(error) {
@@ -131,17 +132,19 @@
       }
     }, { capture: true });
     map.addEventListener('mouseleave', function () { mousePoint = null; updatePlaceName(); });
+    function arrivalColor(fraction) {
+      return echarts.color.lerp(fraction, [colors.once, colors.frequent]);
+    }
+    function cityColor(count) {
+      return count ? arrivalColor(Math.log(count) / Math.log(Math.max(2, maxArrivals))) : colors.on;
+    }
     function data(features) {
       return features.map(function (f) {
         var id = f.properties.name;
         var on = visited.has(id);
         var province = id.indexOf('province-') === 0;
         var count = on ? byId.get(id).arrivals || 0 : 0;
-        var fill = on ? colors.on : colors.off;
-        if (count) {
-          var fraction = Math.log(count) / Math.log(Math.max(2, maxArrivals));
-          fill = echarts.color.lerp(fraction, [colors.once, colors.frequent]);
-        }
+        var fill = on ? cityColor(count) : colors.off;
         return {
           name: id, value: count,
           silent: province,
@@ -165,9 +168,29 @@
       scaleLimit: { min: 1, max: 16 }, label: { show: false },
       emphasis: { disabled: true, label: { show: false } }, regions: data(mainland.features)
     };
-    var footprints = chips.map(function (li) { return byId.get(li.dataset.ad); });
+    var footprints = Array.from(visited, function (id) { return byId.get(id); });
+    var cityCount = footprints.length + ' 座城市';
+    document.getElementById('fpCityCount').textContent = cityCount;
+    cityPicker.add(new Option(cityCount, ''));
+    visited.forEach(function (id) {
+      var city = byId.get(id);
+      cityPicker.add(new Option(city.short, id));
+    });
+    cityPicker.hidden = !footprints.length;
+    chips.forEach(function (li) {
+      var city = byId.get(li.dataset.ad);
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = li.textContent;
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', function () {
+        if (selectedCity === city) resetView();
+        else focus(city);
+      });
+      li.replaceChildren(button);
+    });
+    document.getElementById('fpChips').hidden = !chips.length;
     var routePlaces = [], selectedCity = null, labels = [];
-    var touchInput = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches;
     var placeFont = 'TravelMapNames, sans-serif';
     var canvasFont = placeFont;
     // Use a different font key until the webfont is ready so cached canvas measurements stay valid.
@@ -181,21 +204,19 @@
     }
     function labelSeries() {
       var places = new Set(selectedCity ? [selectedCity] : []);
-      if (compact.matches || touchInput) {
-        (routePlaces.length ? routePlaces : footprints).forEach(function (city) { places.add(city); });
-      }
+      (routePlaces.length ? routePlaces : footprints).forEach(function (city) { places.add(city); });
       labels = Array.from(places);
       return {
         id: 'city-names', type: 'scatter', coordinateSystem: 'geo', geoIndex: 0, z: 8,
         silent: true, symbolSize: 4, animation: false,
-        itemStyle: { color: '#174c72', opacity: 1 },
+        itemStyle: { color: colors.frequent, opacity: 1, borderColor: '#fff', borderWidth: 1 },
         label: { show: true, formatter: '{b}', position: 'top', distance: 2,
-          fontFamily: canvasFont, fontSize: 13, fontWeight: 400,
-          color: '#293e47', textBorderColor: '#fff', textBorderWidth: 3 },
+          fontFamily: canvasFont, fontSize: compact.matches ? 13 : 14, fontWeight: 400,
+          color: '#234843', textBorderColor: '#fff', textBorderWidth: 3 },
         labelLayout: { hideOverlap: true },
         data: labels.map(function (city) {
           return { name: city.short, value: city.cp, label: { show: city !== selectedCity },
-            symbolSize: city === selectedCity ? 5 : 4 };
+            symbolSize: city === selectedCity || routePlaces.length ? 7 : 5 };
         })
       };
     }
@@ -226,6 +247,10 @@
     }
     function selectCity(city) {
       selectedCity = city || null;
+      cityPicker.selectedIndex = footprints.indexOf(selectedCity) + 1;
+      chips.forEach(function (li) {
+        li.firstElementChild.setAttribute('aria-pressed', String(byId.get(li.dataset.ad) === selectedCity));
+      });
       selection.textContent = city ? cityCaption(city) : '';
       selection.hidden = !city;
     }
@@ -263,7 +288,7 @@
     }
     chart.on('rendered', positionSelection);
     chart.on('rendered', scheduleResolution);
-    window.initTravelRoutes(chart, byId, compact, function (places) {
+    var clearRoute = window.initTravelRoutes(chart, byId, compact, function (places) {
       routePlaces = places;
       selectCity(null);
       return labelSeries();
@@ -276,15 +301,24 @@
         city.arrivals = arrivals.get(city.short) || 0;
         maxArrivals = Math.max(maxArrivals, city.arrivals);
       });
+      chips.forEach(function (li) {
+        var city = byId.get(li.dataset.ad);
+        li.style.setProperty('--city-color', cityColor(city.arrivals));
+        li.firstElementChild.setAttribute('aria-label', cityCaption(city));
+      });
       document.getElementById('fpLegendMax').textContent = maxArrivals;
       document.getElementById('fpLegend').hidden = maxArrivals < 2;
+      document.querySelectorAll('.fp-legend-ramp i').forEach(function (tile, i, tiles) {
+        tile.style.background = arrivalColor(i / (tiles.length - 1));
+      });
       if (selectedCity) selectCity(selectedCity);
       chart.setOption({ geo: { regions: data(mainland.features) } });
       updatePlaceName();
-    });
+    }, colors);
     function focus(city) {
       if (!city) return;
       commitPreview();
+      clearRoute();
       selectCity(city);
       mousePoint = null;
       updatePlaceName();
@@ -354,10 +388,16 @@
     }
     document.getElementById('fpZoomIn').addEventListener('click', function () { zoomAtCenter(1.6); });
     document.getElementById('fpZoomOut').addEventListener('click', function () { zoomAtCenter(1 / 1.6); });
-    document.getElementById('fpReset').addEventListener('click', function () {
+    function resetView() {
       commitPreview();
+      clearRoute();
       selectCity(null);
       chart.setOption({ geo: { center: nationalCenter, zoom: 1 }, series: [labelSeries()] });
+    }
+    document.getElementById('fpReset').addEventListener('click', resetView);
+    cityPicker.addEventListener('change', function () {
+      if (cityPicker.value) focus(byId.get(cityPicker.value));
+      else resetView();
     });
     compact.addEventListener('change', function () {
       chart.setOption({ geo: { layoutSize: compact.matches ? '96%' : '90%' }, series: [labelSeries()] });
@@ -402,7 +442,6 @@
       map.addEventListener(type, function (event) {
         event.preventDefault(); event.stopImmediatePropagation();
         mousePoint = null; updatePlaceName();
-        if (!touchInput) { touchInput = true; rebuildLabels(); }
         var next = event.touches.length ? gesture(event.touches) : null;
         if (type === 'touchstart') tap = !touch && next && next.count === 1
           ? { x: next.x, y: next.y, time: Date.now() } : null;

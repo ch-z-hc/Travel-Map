@@ -11,6 +11,13 @@ const trips = [
   ['北京', '上海', '2024', 'completed']
 ].map(([from, to, date, status]) => ({ from, to, date, status, type: 'rail' }));
 
+Object.assign(trips[3], { type: 'flight', fromAirport: '示例机场甲', toAirport: '示例机场乙' });
+
+function zoom(page) {
+  return page.locator('#chinaMap').evaluate(map =>
+    echarts.getInstanceByDom(map).getModel().getComponent('geo').coordinateSystem.getZoom());
+}
+
 async function fills(page) {
   return page.locator('#chinaMap').evaluate(map => {
     const regions = echarts.getInstanceByDom(map).getOption().geo[0].regions;
@@ -39,12 +46,40 @@ async function fills(page) {
     assert.notEqual(initial[0].color, initial[1].color);
     assert.notEqual(initial[0].color, initial[2].color);
     assert.equal(initial[2].color, initial[3].color);
+    const city = page.locator('#fpChips [data-ad="120000"] button');
+    await city.tap();
+    assert.equal(await city.getAttribute('aria-pressed'), 'true');
+    assert.match(await page.locator('#fpSelection').innerText(), /天津市 · 抵达 2 次/);
+    await city.tap();
+    assert(!await page.locator('#fpSelection').isVisible());
     await page.locator('#fpRoutesToggle').tap();
+    assert(!await city.isVisible());
+    await page.locator('#fpCities').selectOption('110000');
+    assert.match(await page.locator('#fpSelection').innerText(), /北京市/);
+    await page.locator('#fpReset').tap();
     await page.locator('#fpRouteYear').selectOption('2025');
     assert.equal(await page.locator('[data-route-index]').count(), 1);
+    const route = page.locator('[data-route-index="0"]');
+    const before = await zoom(page);
+    await route.tap();
+    assert(await zoom(page) > before);
+    assert.equal(await route.locator('.fp-route-places').innerText(), '示例机场甲 → 示例机场乙');
+    const style = await page.locator('#chinaMap').evaluate(map => {
+      const chart = echarts.getInstanceByDom(map);
+      const series = chart.getOption().series.find(item => item.id === 'routes-flight');
+      return series.data[0].lineStyle;
+    });
+    assert.equal(style.type, 'dashed');
+    const sameColor = await route.locator('.fp-route-key').evaluate((el, color) =>
+      echarts.color.parse(getComputedStyle(el).backgroundColor).join() === echarts.color.parse(color).join(), style.color);
+    assert(sameColor, 'flight line and list marker must match');
+    await route.tap();
+    assert.equal(await zoom(page), before);
+    assert(!await route.locator('.fp-route-places').isVisible());
     await page.locator('#fpRoutesClose').tap();
+    assert(await city.isVisible());
     assert.deepEqual(await fills(page), initial);
     assert.equal(requests, 1);
-    console.log('Arrival counts, footprint membership and filter-independent colors passed.');
+    console.log('City index, route focus, stops, planned lines and filter-independent arrivals passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

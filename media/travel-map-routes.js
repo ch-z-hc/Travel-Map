@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var assetBase = document.currentScript.src;
-  window.initTravelRoutes = function (chart, byId, compact, routePlaceLabels, updateFootprints) {
+  window.initTravelRoutes = function (chart, byId, compact, routePlaceLabels, updateFootprints, colors) {
     var toggle = document.getElementById('fpRoutesToggle');
     var panel = document.getElementById('fpRoutesPanel');
     var state = document.getElementById('fpRouteState');
@@ -24,14 +24,6 @@
           curves.set(r, curve);
         });
       });
-    }
-    var palette = ['#2563a6', '#c26821', '#258275', '#8059a5', '#bf4555', '#548533',
-      '#a04c86', '#387b9d', '#92712d', '#5863aa', '#a55538', '#347d57'];
-    function routeColor(r) {
-      var key = r.type + ':' + [r.from, r.to].sort().join('|');
-      var hash = 0;
-      for (var i = 0; i < key.length; i++) hash = (Math.imul(hash, 31) + key.charCodeAt(i)) >>> 0;
-      return palette[hash % palette.length];
     }
     var cities = new Map();
     byId.forEach(function (city) {
@@ -63,15 +55,23 @@
           (a.departure || '').localeCompare(b.departure || '');
       });
     }
-    function times(r) {
-      return r.departure && r.arrival ? escape(r.departure) + ' → ' + escape(r.arrival) + (r.arrivalDayOffset ? '（次日）' : '') : '';
+    function times(r, wrap) {
+      if (!r.departure || !r.arrival) return '';
+      var range = escape(r.departure) + ' → ' + escape(r.arrival);
+      if (wrap) range = '<span class="fp-time-range">' + range + '</span>';
+      return range + (r.arrivalDayOffset ? '（次日）' : '');
+    }
+    function stops(r) {
+      var from = r.fromStation || r.fromAirport, to = r.toStation || r.toAirport;
+      return from && to && (from !== r.from || to !== r.to) ? escape(from) + ' → ' + escape(to) : '';
     }
     function updateYears() {
       years.innerHTML = '<option value="all">所有年份</option>' + Array.from(new Set(records.map(function (r) { return r.date.slice(0, 4); })))
         .sort().reverse().map(function (y) { return '<option value="' + y + '">' + y + '</option>'; }).join('');
     }
-    var rows = [];
+    var rows = [], previousView;
     function render() {
+      selected = -1;
       rows = panel.hidden ? [] : records.filter(function (r) {
         return (kind === 'all' || kind === r.type) && (years.value === 'all' || r.date.startsWith(years.value));
       });
@@ -80,14 +80,20 @@
       list.scrollTop = 0;
       list.innerHTML = rows.map(function (r, index) {
         var mode = r.type === 'rail' ? '火车' : '飞机';
-        var detail = [escape(r.number), times(r)].filter(Boolean).join(' · ');
+        var clock = times(r, true);
+        var detail = escape(r.number);
+        if (detail && clock) detail += '<span class="fp-time-separator"> · </span>';
+        detail += clock;
+        var places = stops(r);
         return '<li><button data-route-index="' + index + '" aria-pressed="' + (selected === index) + '">' +
-          '<span class="fp-route-meta"><time>' + r.date + '</time><span><i class="fp-route-key" style="background:' +
-          routeColor(r) + '"></i>' + mode + (r.status === 'planned' ? ' · 计划' : '') + '</span></span>' +
-          '<span class="fp-route-main"><span>' + escape(r.from) + ' → ' + escape(r.to) + '</span>' +
-          (detail ? '<span class="fp-route-times">' + detail + '</span>' : '') + '</span></button></li>';
+          '<span class="fp-route-meta"><time>' + r.date + '</time><span><i class="fp-route-key ' + r.type +
+          '"></i>' + mode + (r.status === 'planned' ? ' · 计划' : '') + '</span></span>' +
+          '<span class="fp-route-main"><span class="fp-route-pair">' + escape(r.from) + ' <span class="fp-route-arrow">→</span> ' + escape(r.to) + '</span>' +
+          (detail ? '<span class="fp-route-times">' + detail + '</span>' : '') +
+          (places ? '<span class="fp-route-places">' + places + '</span>' : '') + '</span></button></li>';
       }).join('');
-      drawRoutes();
+      drawRoutes(previousView);
+      previousView = null;
     }
     function drawRoutes(view) {
       var selectedTrip = rows[selected];
@@ -98,40 +104,48 @@
           symbol: ['none', 'arrow'], symbolSize: 5,
           tooltip: { formatter: function (p) {
             var r = p.data.trip;
-            var fromPlace = r.fromStation || r.fromAirport, toPlace = r.toStation || r.toAirport;
+            var places = stops(r);
             return escape(r.date) + '<br>' + escape(r.from) + ' → ' + escape(r.to) + '<br>' +
               (r.type === 'rail' ? '火车' : '飞机') + (r.number ? ' · ' + escape(r.number) : '') + (r.status === 'planned' ? ' · 计划' : '') +
-              (times(r) ? '<br>' + times(r) : '') + (fromPlace && toPlace ? '<br>' + escape(fromPlace) + ' → ' + escape(toPlace) : '');
+              (times(r) ? '<br>' + times(r) : '') + (places ? '<br>' + places : '');
           } },
-          lineStyle: { color: type === 'rail' ? '#1867c0' : '#168c85', width: 1.2, curveness: type === 'rail' ? 0 : .17 },
+          lineStyle: { color: colors[type], width: 1.2, curveness: type === 'rail' ? 0 : .17 },
           emphasis: { lineStyle: { width: 2.5 } },
           data: rows.map(function (r, index) { return { trip: r, index: index }; }).filter(function (item) {
             return item.trip.type === type;
           }).map(function (item) {
             var r = item.trip;
             return { coords: [cities.get(r.from).cp, cities.get(r.to).cp], trip: r, routeIndex: item.index,
-              lineStyle: { color: routeColor(r), curveness: curves.get(r), type: r.status === 'planned' ? 'dashed' : 'solid', opacity: selected < 0 || selected === item.index ? .95 : .2, width: selected === item.index ? 2.5 : 1.2 } };
+              lineStyle: { color: colors[type], curveness: curves.get(r), type: r.status === 'planned' ? 'dashed' : 'solid',
+                opacity: selected < 0 ? .68 : selected === item.index ? 1 : .12, width: selected === item.index ? 2.5 : 1.25 } };
           })
         };
       }).concat(labelSeries);
       chart.setOption(view ? { geo: view, series: series } : { series: series });
     }
     function selectRoute(index, fit) {
-      selected = index;
+      selected = selected === index ? -1 : index;
       list.querySelectorAll('[data-route-index]').forEach(function (button) {
-        button.setAttribute('aria-pressed', String(Number(button.dataset.routeIndex) === selected));
+        var active = Number(button.dataset.routeIndex) === selected;
+        button.setAttribute('aria-pressed', String(active));
+        if (active) button.scrollIntoView({ block: 'nearest' });
       });
-      var trip = rows[index], view;
-      if (fit && trip && (compact.matches || navigator.maxTouchPoints > 0)) {
+      var trip = rows[selected], view;
+      if (!trip) {
+        view = previousView;
+        previousView = null;
+      } else if (fit) {
+        var system = chart.getModel().getComponent('geo').coordinateSystem;
+        if (!previousView) previousView = { center: system.getCenter().slice(), zoom: system.getZoom() };
         var geo = { geoIndex: 0 };
         var from = chart.convertToPixel(geo, cities.get(trip.from).cp);
         var to = chart.convertToPixel(geo, cities.get(trip.to).cp);
         var dx = Math.abs(from[0] - to[0]), dy = Math.abs(from[1] - to[1]);
         // Leave room for the arc, as well as the controls along the map edges.
         var curve = Math.abs(curves.get(trip));
-        var scale = Math.min((chart.getWidth() - 48) / (dx + dy * curve),
-          Math.max(48, chart.getHeight() - 144) / (dy + dx * curve));
-        var zoom = chart.getModel().getComponent('geo').get('zoom') * scale;
+        var scale = Math.min((chart.getWidth() - (compact.matches ? 72 : 140)) / (dx + dy * curve),
+          Math.max(48, chart.getHeight() - (compact.matches ? 156 : 200)) / (dy + dx * curve));
+        var zoom = system.getZoom() * scale;
         var center = chart.convertFromPixel(geo, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);
         view = { center: center, zoom: Math.max(1, Math.min(16, zoom)) };
       }
@@ -167,12 +181,12 @@
     document.getElementById('fpRoutesClose').addEventListener('click', closeRoutes);
     document.querySelectorAll('[data-route-type]').forEach(function (button) {
       button.addEventListener('click', function () {
-        kind = button.dataset.routeType; selected = -1;
+        kind = button.dataset.routeType;
         document.querySelectorAll('[data-route-type]').forEach(function (item) { item.setAttribute('aria-pressed', String(item === button)); });
         render();
       });
     });
-    years.addEventListener('change', function () { selected = -1; render(); });
+    years.addEventListener('change', render);
     list.addEventListener('click', function (event) {
       var button = event.target.closest('[data-route-index]');
       if (button) selectRoute(Number(button.dataset.routeIndex), true);
@@ -185,5 +199,10 @@
     });
     if (compact.matches) loadRoutes();
     else openRoutes(false);
+    return function clearRoute() {
+      if (selected < 0) return;
+      previousView = null;
+      selectRoute(selected, false);
+    };
   };
 })();

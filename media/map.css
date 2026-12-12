@@ -53,17 +53,11 @@
 }
 #fpCities:hover { color:var(--primary); background:var(--hover); }
 #fpCities option { font-family:TravelMapNames, var(--font-ui); }
-.fp-legend, .fp-map-tools {
+.fp-map-tools {
   position:absolute; bottom:max(20px,env(safe-area-inset-bottom)); display:flex; align-items:center;
+  right:var(--fp-gap); border:1px solid var(--border); overflow:hidden;
   background:rgba(255,255,255,.94); border-radius:6px;
 }
-.fp-legend {
-  left:var(--fp-inset); gap:8px; height:40px; padding:0 6px; margin-left:-6px; color:var(--on-600);
-  font:13px/1.4 var(--font-ui); font-variant-numeric:tabular-nums; pointer-events:none;
-}
-.fp-legend-ramp { display:flex; gap:3px; }
-.fp-legend-ramp i { width:12px; height:12px; border-radius:2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.05); }
-.fp-map-tools { right:var(--fp-gap); border:1px solid var(--border); overflow:hidden; }
 .fp-map-tools button { display:grid; place-items:center; width:40px; height:38px; padding:0; }
 .fp-map-tools button + button { border-left:1px solid var(--border); }
 .fp-map-tools img { width:16px; height:16px; opacity:.75; }
@@ -154,9 +148,8 @@
   .fp-map-heading h1, .fp-route-heading h2 { font-size:21px; text-underline-offset:7px; }
   .fp-route-controls { margin:6px 0 10px; }
   .fp-route-filters button { min-width:44px; min-height:40px; }
-  .fp-map-tools { right:max(16px,env(safe-area-inset-right)); }
+  .fp-map-tools { right:max(16px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom)); }
   .fp-route-controls select { font-size:16px; min-height:40px; }
-  .fp-map-tools, .fp-legend { bottom:max(12px,env(safe-area-inset-bottom)); }
   .fp-map-tools button { width:43px; height:42px; }
   .fp-route-list button { padding-block:12px; }
 }
@@ -190,9 +183,6 @@
 @container (max-width:340px) {
   .fp-map-heading { gap:6px; }
   .fp-map-heading h1 { font-size:20px; text-underline-offset:6px; }
-  .fp-legend { gap:4px; font-size:12px; }
-  .fp-legend-ramp { gap:2px; }
-  .fp-legend-ramp i { width:9px; height:9px; }
   .fp-route-filters { gap:0; }
   .fp-route-filters button { padding-inline:6px; }
   .fp-route-controls select { padding-inline:4px; font-size:14px; }
@@ -202,7 +192,7 @@
   .fp-route-times { font-size:12px; }
 }
 @container (max-width:310px) {
-  .fp-map-heading, .fp-legend { left:10px; }
+  .fp-map-heading { left:10px; }
   .fp-map-tools { right:10px; }
   .fp-map-tools button { width:36px; height:38px; }
 }
@@ -210,7 +200,6 @@
   .fp-map-heading { top:8px; }
   .fp-map-heading h1 { font-size:16px; }
   #fpCities { width:7em; padding:0; font-size:12px; }
-  .fp-legend { top:56px; bottom:auto; height:24px; }
   .fp-route-times .fp-time-separator { display:none; }
   .fp-time-range { display:block; }
 }

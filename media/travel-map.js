@@ -132,11 +132,10 @@
       }
     }, { capture: true });
     map.addEventListener('mouseleave', function () { mousePoint = null; updatePlaceName(); });
-    function arrivalColor(fraction) {
-      return echarts.color.lerp(fraction, [colors.once, colors.frequent]);
-    }
     function cityColor(count) {
-      return count ? arrivalColor(Math.log(count) / Math.log(Math.max(2, maxArrivals))) : colors.on;
+      if (!count) return colors.on;
+      var fraction = Math.log(count) / Math.log(Math.max(2, maxArrivals));
+      return echarts.color.lerp(fraction, [colors.once, colors.frequent]);
     }
     function data(features) {
       return features.map(function (f) {
@@ -305,11 +304,6 @@
         var city = byId.get(li.dataset.ad);
         li.style.setProperty('--city-color', cityColor(city.arrivals));
         li.firstElementChild.setAttribute('aria-label', cityCaption(city));
-      });
-      document.getElementById('fpLegendMax').textContent = maxArrivals;
-      document.getElementById('fpLegend').hidden = maxArrivals < 2;
-      document.querySelectorAll('.fp-legend-ramp i').forEach(function (tile, i, tiles) {
-        tile.style.background = arrivalColor(i / (tiles.length - 1));
       });
       if (selectedCity) selectCity(selectedCity);
       chart.setOption({ geo: { regions: data(mainland.features) } });

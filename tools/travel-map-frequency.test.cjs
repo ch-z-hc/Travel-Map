@@ -38,9 +38,9 @@ async function fills(page) {
       return route.fulfill({ json: trips });
     });
     await page.goto(url);
-    await page.locator('#fpLegend').waitFor();
+    await page.locator('#fpChips [data-ad="120000"] button[aria-label*="抵达 2 次"]').waitFor();
     assert.equal(await page.locator('#fpRoutesPanel').isVisible(), false);
-    assert.equal(await page.locator('#fpLegendMax').innerText(), '2');
+    assert.equal(await page.locator('#fpLegend, .fp-legend').count(), 0);
     const initial = await fills(page);
     assert.deepEqual(initial.map(r => r.count), [1, 2, 0, 0]);
     assert.notEqual(initial[0].color, initial[1].color);

@@ -7,8 +7,8 @@
   <link rel="icon" href="./media/site-logo.svg">
   <link rel="stylesheet" href="./media/base.css">
   <link rel="stylesheet" href="./media/project-nav.css?v=3">
-  <link rel="stylesheet" href="./media/map.css?v=20261212-2">
-  <script src="./media/vendor/echarts.min.js" defer></script>
+  <link rel="stylesheet" href="./media/map.css?v=20261215">
+  <script src="./media/vendor/echarts.min.js?v=5.6.0-map1" defer></script>
 </head>
 <body class="page-travel-map">
 <header class="project-bar"><div class="project-bar-inner">
@@ -55,7 +55,10 @@
       <div class="fp-route-filters" role="group" aria-label="交通方式"><button data-route-type="all" aria-pressed="true">全部</button><button data-route-type="rail" aria-pressed="false">火车</button><button data-route-type="flight" aria-pressed="false">飞机</button></div>
       <select id="fpRouteYear" aria-label="线路年份"><option value="all">所有年份</option></select>
     </div>
-    <p class="fp-route-note" id="fpRouteState" role="status" aria-live="polite"></p>
+    <div class="fp-route-feedback">
+      <p class="fp-route-note" id="fpRouteState" role="status" aria-live="polite"></p>
+      <button type="button" id="fpRetry" hidden>重试</button>
+    </div>
     <ul class="fp-route-list" id="fpRouteList"></ul>
   </section>
   <ul id="fpChips" hidden>
@@ -63,8 +66,8 @@
     <li data-ad="120000">天津</li>
   </ul>
 </main>
-<script src="./media/travel-overview.js?v=2" defer></script>
-<script src="./media/travel-map-routes.js?v=20261212" defer></script>
-<script src="./media/travel-map.js?v=20261212-2" defer></script>
+<script src="./media/travel-overview.js?v=3" defer></script>
+<script src="./media/travel-map-routes.js?v=20261215" defer></script>
+<script src="./media/travel-map.js?v=20261215" defer></script>
 </body>
 </html>

@@ -7,6 +7,8 @@
     var state = document.getElementById('fpRouteState');
     var list = document.getElementById('fpRouteList');
     var years = document.getElementById('fpRouteYear');
+    var retry = document.getElementById('fpRetry');
+    var filters = panel.querySelectorAll('[data-route-type]');
     var records = [], loaded = false, pending = false, kind = 'all', selected = -1;
     var curves = new Map();
     function spreadRoutes() {
@@ -71,6 +73,7 @@
     }
     var rows = [], previousView;
     function render() {
+      if (!loaded) return;
       selected = -1;
       rows = panel.hidden ? [] : records.filter(function (r) {
         return (kind === 'all' || kind === r.type) && (years.value === 'all' || r.date.startsWith(years.value));
@@ -125,11 +128,13 @@
     }
     function selectRoute(index, fit) {
       selected = selected === index ? -1 : index;
-      list.querySelectorAll('[data-route-index]').forEach(function (button) {
-        var active = Number(button.dataset.routeIndex) === selected;
-        button.setAttribute('aria-pressed', String(active));
-        if (active) button.scrollIntoView({ block: 'nearest' });
-      });
+      var previous = list.querySelector('[aria-pressed="true"]');
+      if (previous) previous.setAttribute('aria-pressed', 'false');
+      if (selected >= 0) {
+        var active = list.querySelector('[data-route-index="' + selected + '"]');
+        active.setAttribute('aria-pressed', 'true');
+        active.scrollIntoView({ block: 'nearest' });
+      }
       var trip = rows[selected], view;
       if (!trip) {
         view = previousView;
@@ -163,6 +168,10 @@
     }
     async function loadRoutes() {
       if (pending) return;
+      if (document.activeElement === retry) document.getElementById('fpRoutesClose').focus({ preventScroll: true });
+      retry.hidden = true;
+      years.disabled = true;
+      filters.forEach(function (button) { button.disabled = true; });
       pending = true; state.textContent = '正在加载线路';
       try {
         var response = await fetch(new URL('travel-routes.json', assetBase), { cache: 'no-cache' });
@@ -172,17 +181,22 @@
         updateYears();
         updateFootprints(records);
         loaded = true;
+        years.disabled = false;
+        filters.forEach(function (button) { button.disabled = false; });
         if (!panel.hidden) render();
       } catch (e) {
-        state.textContent = '线路加载失败，请关闭后重试';
+        state.textContent = '线路加载失败';
+        retry.hidden = false;
       } finally { pending = false; }
     }
+    retry.addEventListener('click', loadRoutes);
     toggle.addEventListener('click', function () { if (panel.hidden) openRoutes(true); else closeRoutes(); });
     document.getElementById('fpRoutesClose').addEventListener('click', closeRoutes);
-    document.querySelectorAll('[data-route-type]').forEach(function (button) {
+    filters.forEach(function (button) {
       button.addEventListener('click', function () {
+        if (kind === button.dataset.routeType) return;
         kind = button.dataset.routeType;
-        document.querySelectorAll('[data-route-type]').forEach(function (item) { item.setAttribute('aria-pressed', String(item === button)); });
+        filters.forEach(function (item) { item.setAttribute('aria-pressed', String(item === button)); });
         render();
       });
     });

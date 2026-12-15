@@ -3,9 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:charts": "node tools/build-charts.mjs",
     "test": "node tools/travel-province-map.test.mjs && node tools/travel-overview.mjs --check"
   },
   "devDependencies": {
+    "echarts": "5.6.0",
+    "esbuild": "0.25.11",
     "mapshaper": "0.6.113",
     "playwright": "1.64.0",
     "polygon-clipping": "0.15.7"

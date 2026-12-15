@@ -21,3 +21,5 @@ python3 -m http.server 8000 --bind 127.0.0.1
 地理边界来自阿里云 DataV 的行政区划数据。全国视图使用简化边界，放大后按需加载详细边界。省界由同一份市级几何数据合并生成。线路连接城市定位点。
 
 页面使用 Apache ECharts 5.6.0 和 Lucide 图标，许可文件随资源保存在 `media/vendor/` 和 `media/travel-icons/`。更新边界使用 Node.js 22 及以上版本，在安装开发依赖后运行 `node tools/travel-city-map.mjs`，再运行 `npm test` 校验。
+
+全国视图只存一份共享顶点，加载时还原为 GeoJSON。`npm test` 会逐点核对还原结果。更新图表组件后运行 `npm run build:charts`，重新生成包含地图、散点和线路的 ECharts 文件。发布时同步更新 `index.html` 中的资源版本号。

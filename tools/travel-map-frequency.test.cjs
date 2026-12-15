@@ -50,6 +50,11 @@ async function fills(page) {
     await city.tap();
     assert.equal(await city.getAttribute('aria-pressed'), 'true');
     assert.match(await page.locator('#fpSelection').innerText(), /天津市 · 抵达 2 次/);
+    await page.locator('#fpRoutesToggle').tap();
+    await page.locator('[data-route-type="flight"]').tap();
+    assert.equal(await page.locator('#fpCities').inputValue(), '120000');
+    await page.locator('#fpRoutesClose').tap();
+    assert.equal(await city.getAttribute('aria-pressed'), 'true');
     await city.tap();
     assert(!await page.locator('#fpSelection').isVisible());
     await page.locator('#fpRoutesToggle').tap();
@@ -80,6 +85,19 @@ async function fills(page) {
     assert(await city.isVisible());
     assert.deepEqual(await fills(page), initial);
     assert.equal(requests, 1);
-    console.log('City index, route focus, stops, planned lines and filter-independent arrivals passed.');
+    await page.route('**/travel-routes.json', route => route.fulfill({ status: 503 }));
+    await page.reload();
+    await page.locator('#fpStatus[hidden]').waitFor({ state: 'attached' });
+    await page.locator('#fpRoutesToggle').tap();
+    await page.locator('#fpRetry').waitFor();
+    assert.ok(await page.locator('[data-route-type="flight"]').isDisabled());
+    assert.match(await page.locator('#fpRouteState').innerText(), /加载失败/);
+    await page.route('**/travel-routes.json', route => route.fulfill({ json: trips }));
+    await page.locator('#fpRetry').tap();
+    await page.locator('[data-route-index="0"]').waitFor();
+    assert.equal(await page.locator('[data-route-index]').count(), trips.length);
+    assert.ok(await page.locator('#fpRetry').isHidden());
+    assert.ok(await page.locator('#fpRouteYear').isEnabled());
+    console.log('City selection, route focus, stops, planned lines, arrivals and download retry passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

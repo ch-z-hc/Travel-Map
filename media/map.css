@@ -101,7 +101,10 @@
   background:var(--surface); color:var(--primary); font-size:14px;
 }
 .fp-route-controls select:hover { border-color:var(--primary); }
+.fp-route-feedback { display:flex; align-items:center; gap:10px; }
 .fp-route-note { color:var(--on-600); font-size:14px; margin:10px 0; }
+#fpRetry { color:var(--primary); min-height:44px; padding-inline:12px; border-radius:6px; }
+.fp-route-controls :disabled { opacity:.58; cursor:default; }
 .fp-route-note:empty { display:none; }
 .fp-route-list {
   margin:0; padding:0; min-height:0; overflow-y:auto; overscroll-behavior:contain;
@@ -202,4 +205,9 @@
   #fpCities { width:7em; padding:0; font-size:12px; }
   .fp-route-times .fp-time-separator { display:none; }
   .fp-time-range { display:block; }
+}
+@container (max-width:265px) {
+  .fp-route-controls { flex-wrap:wrap; }
+  .fp-route-filters button { min-width:40px; padding-inline:5px; }
+  .fp-route-controls select { min-width:0; }
 }

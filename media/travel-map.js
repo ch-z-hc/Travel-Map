@@ -289,7 +289,7 @@
     chart.on('rendered', scheduleResolution);
     var clearRoute = window.initTravelRoutes(chart, byId, compact, function (places) {
       routePlaces = places;
-      selectCity(null);
+      if (places.length) selectCity(null);
       return labelSeries();
     }, function (records) {
       var arrivals = new Map();

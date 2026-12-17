@@ -96,10 +96,14 @@
       hovered = id;
       if (hovered) chart.dispatchAction({ type: 'highlight', geoIndex: 0, name: hovered });
     }
+    function mapScale(rect) {
+      return map.clientWidth > 0 ? rect.width / map.clientWidth : 1;
+    }
     function updatePlaceName() {
       if (!mousePoint) { hover(null); placeName.hidden = true; return; }
       var rect = map.getBoundingClientRect();
-      var x = mousePoint[0] - rect.left, y = mousePoint[1] - rect.top;
+      var scale = mapScale(rect);
+      var x = (mousePoint[0] - rect.left) / scale, y = (mousePoint[1] - rect.top) / scale;
       var pixel = preview ? [(x - preview.x) / preview.scale, (y - preview.y) / preview.scale] : [x, y];
       var point = chart.convertFromPixel({ geoIndex: 0 }, pixel);
       var region = chart.getModel().getComponent('geo').coordinateSystem.getRegionByCoord(point);
@@ -109,8 +113,8 @@
       if (!city) return;
       var caption = cityCaption(city);
       if (placeName.textContent !== caption) placeName.textContent = caption;
-      placeName.style.left = Math.max(8, Math.min(x + 14, rect.width - placeName.offsetWidth - 8)) + 'px';
-      placeName.style.top = Math.max(8, Math.min(y - placeName.offsetHeight - 10, rect.height - placeName.offsetHeight - 8)) + 'px';
+      placeName.style.left = Math.max(8, Math.min(x + 14, map.clientWidth - placeName.offsetWidth - 8)) + 'px';
+      placeName.style.top = Math.max(8, Math.min(y - placeName.offsetHeight - 10, map.clientHeight - placeName.offsetHeight - 8)) + 'px';
     }
     window.addEventListener('mousemove', function (event) {
       var onMap = map.contains(event.target);
@@ -118,7 +122,8 @@
       mousePoint = onMap ? [event.clientX, event.clientY] : null;
       if (dragPoint && !(event.buttons & 1)) endDrag();
       if (dragPoint) {
-        var dx = event.clientX - dragPoint[0], dy = event.clientY - dragPoint[1];
+        var scale = mapScale(map.getBoundingClientRect());
+        var dx = (event.clientX - dragPoint[0]) / scale, dy = (event.clientY - dragPoint[1]) / scale;
         dragPoint = [event.clientX, event.clientY];
         if (dx || dy) {
           mouseDragged = true;
@@ -319,8 +324,15 @@
       chart.setOption({ geo: { center: city.cp }, series: [labelSeries()] });
       positionSelection();
     }
-    chart.on('click', function (p) {
-      if (!mouseDragged) focus(byId.get(p.name));
+    map.addEventListener('click', function (event) {
+      if (mouseDragged) return;
+      var rect = map.getBoundingClientRect();
+      var scale = mapScale(rect);
+      var x = (event.clientX - rect.left) / scale, y = (event.clientY - rect.top) / scale;
+      var point = chart.convertFromPixel({ geoIndex: 0 }, [x, y]);
+      var region = chart.getModel().getComponent('geo').coordinateSystem.getRegionByCoord(point);
+      var city = cityAtLabel(x, y) || (region && byId.get(region.name));
+      if (city) focus(city);
     });
     function roam(view) {
       chart.dispatchAction(Object.assign({ type: 'geoRoam', componentType: 'geo', geoIndex: 0 }, view));
@@ -409,7 +421,8 @@
       var delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? map.clientHeight : 1);
       var factor = Math.exp(-Math.max(-120, Math.min(120, delta)) * .002);
       var rect = map.getBoundingClientRect();
-      var x = event.clientX - rect.left, y = event.clientY - rect.top;
+      var scale = mapScale(rect);
+      var x = (event.clientX - rect.left) / scale, y = (event.clientY - rect.top) / scale;
       if (x !== wheelX || y !== wheelY) flushWheel();
       if (!mousePoint || mousePoint[0] !== event.clientX || mousePoint[1] !== event.clientY) {
         mousePoint = [event.clientX, event.clientY];
@@ -441,17 +454,20 @@
           ? { x: next.x, y: next.y, time: Date.now() } : null;
         if (type === 'touchcancel' || next && (next.count !== 1 || tap && Math.hypot(next.x - tap.x, next.y - tap.y) > 8)) tap = null;
         if (type === 'touchmove' && touch && next && touch.count === next.count) {
-          var dx = next.x - touch.x, dy = next.y - touch.y;
-          var factor = next.count === 2 && touch.distance > 0 ? next.distance / touch.distance : 1;
           var rect = map.getBoundingClientRect();
-          if (dx || dy || factor !== 1) previewRoam(dx, dy, factor, next.x - rect.left, next.y - rect.top);
+          var scale = mapScale(rect);
+          var dx = (next.x - touch.x) / scale, dy = (next.y - touch.y) / scale;
+          var factor = next.count === 2 && touch.distance > 0 ? next.distance / touch.distance : 1;
+          if (dx || dy || factor !== 1) previewRoam(dx, dy, factor, (next.x - rect.left) / scale, (next.y - rect.top) / scale);
         }
         if (!next || type === 'touchstart') commitPreview();
         if (type === 'touchend' && !next && tap && Date.now() - tap.time < 500) {
           var rect = map.getBoundingClientRect();
-          var point = chart.convertFromPixel({ geoIndex: 0 }, [touch.x - rect.left, touch.y - rect.top]);
+          var scale = mapScale(rect);
+          var tx = (touch.x - rect.left) / scale, ty = (touch.y - rect.top) / scale;
+          var point = chart.convertFromPixel({ geoIndex: 0 }, [tx, ty]);
           var region = chart.getModel().getComponent('geo').coordinateSystem.getRegionByCoord(point);
-          var city = cityAtLabel(touch.x - rect.left, touch.y - rect.top) || (region && byId.get(region.name));
+          var city = cityAtLabel(tx, ty) || (region && byId.get(region.name));
           if (city) focus(city);
           else if (selectedCity) {
             selectCity(null);

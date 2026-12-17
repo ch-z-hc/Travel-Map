@@ -42,7 +42,7 @@
   opacity: .72;
 }
 .project-menu {
-  position: fixed; inset: 52px auto auto max(64px, calc((100vw - 1280px) / 2 + 77px));
+  position: fixed; inset: 52px auto auto max(64px, calc((100vw / var(--desktop-zoom, 1) - 1280px) / 2 + 77px));
   position-anchor: --project-picker; top: calc(anchor(bottom, 50px) + 4px); left: anchor(left, 64px);
   margin: 0; padding: 5px;
   width: max-content; min-width: 164px; border: 1px solid rgba(0, 0, 0, .12); border-radius: 8px;

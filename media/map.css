@@ -5,7 +5,7 @@
   font-display: swap;
 }
 .page-travel-map {
-  margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column;
+  margin:0; height:calc(100vh / var(--desktop-zoom, 1)); height:calc(100dvh / var(--desktop-zoom, 1)); display:flex; flex-direction:column;
   overflow:hidden; overscroll-behavior:none;
 }
 .project-bar { flex:none; z-index:4; }
@@ -20,8 +20,8 @@
   --fp-off:#f1f4f4; --fp-off-hi:#e3efed; --fp-line:var(--surface);
   --fp-province:#b9cac9; --fp-focus:var(--primary);
   --fp-rail:var(--primary); --fp-flight:var(--secondary-text, #237a77);
-  --fp-gap:clamp(18px,2.2vw,32px);
-  --fp-inset:max(var(--fp-gap),min(6vw,calc((100vw - 1280px)/2 + 24px)));
+  --fp-gap:clamp(18px,calc(2.2vw / var(--desktop-zoom, 1)),32px);
+  --fp-inset:max(var(--fp-gap),min(calc(6vw / var(--desktop-zoom, 1)),calc((100vw / var(--desktop-zoom, 1) - 1280px)/2 + 24px)));
   position:relative; flex:1; min-height:0; display:grid;
   grid-template-columns:minmax(0,1fr) auto; grid-template-rows:minmax(0,1fr);
   background:var(--bg); color:var(--on-900);
@@ -73,8 +73,8 @@
   font-size:14px; color:var(--on-600); margin:0;
 }
 .fp-route-panel {
-  width:clamp(344px,32vw,448px); min-height:0; display:flex; flex-direction:column;
-  padding:var(--fp-gap) clamp(18px,2vw,28px) 0; background:var(--surface);
+  width:clamp(344px,calc(32vw / var(--desktop-zoom, 1)),448px); min-height:0; display:flex; flex-direction:column;
+  padding:var(--fp-gap) clamp(18px,calc(2vw / var(--desktop-zoom, 1)),28px) 0; background:var(--surface);
   border-left:1px solid var(--border);
 }
 #fpRoutesClose {
@@ -112,7 +112,7 @@
 }
 .fp-route-list li + li { border-top:1px solid rgba(0,0,0,.06); }
 .fp-route-list button {
-  display:grid; grid-template-columns:clamp(103px,9vw,120px) minmax(0,1fr); align-items:start;
+  display:grid; grid-template-columns:clamp(103px,calc(9vw / var(--desktop-zoom, 1)),120px) minmax(0,1fr); align-items:start;
   width:100%; min-height:70px; padding:15px 4px 15px 0; text-align:left;
 }
 .fp-route-meta, .fp-route-main { display:grid; gap:5px; min-width:0; }

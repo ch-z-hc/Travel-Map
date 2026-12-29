@@ -11,7 +11,10 @@ const trips = [
   ['北京', '上海', '2024', 'completed']
 ].map(([from, to, date, status]) => ({ from, to, date, status, type: 'rail' }));
 
-Object.assign(trips[3], { type: 'flight', fromAirport: '示例机场甲', toAirport: '示例机场乙' });
+Object.assign(trips[3], {
+  type: 'flight', fromAirport: '示例机场甲', toAirport: '示例机场乙',
+  number: 'XX6001', departure: '21:50', arrival: '00:30', arrivalDayOffset: 1
+});
 
 function zoom(page) {
   return page.locator('#chinaMap').evaluate(map =>
@@ -98,6 +101,21 @@ async function fills(page) {
     assert.equal(await page.locator('[data-route-index]').count(), trips.length);
     assert.ok(await page.locator('#fpRetry').isHidden());
     assert.ok(await page.locator('#fpRouteYear').isEnabled());
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.locator('#fpRouteYear').selectOption('2025');
+    await route.tap();
+    await page.evaluate(() => document.fonts.ready);
+    const layout = await route.evaluate(button => {
+      const oneLine = selector => {
+        const el = button.querySelector(selector);
+        return el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight));
+      };
+      return {
+        time: oneLine('.fp-route-times'), airports: oneLine('.fp-route-places'),
+        fits: button.scrollWidth <= button.clientWidth
+      };
+    });
+    assert.deepEqual(layout, { time: true, airports: true, fits: true });
     console.log('City selection, route focus, stops, planned lines, arrivals and download retry passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

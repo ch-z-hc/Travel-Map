@@ -127,6 +127,7 @@
 }
 .fp-route-arrow { color:var(--on-600); font-family:var(--font-ui); }
 .fp-route-times, .fp-route-places { color:var(--on-600); font:400 13px/1.5 var(--font-ui); }
+.fp-route-pair, .fp-route-places, .fp-route-times { word-break:keep-all; text-wrap:balance; }
 .fp-time-range { white-space:nowrap; }
 .fp-route-places { color:var(--fp-flight); font-size:14px; }
 .fp-route-list button[aria-pressed="false"] .fp-route-places { display:none; }
@@ -199,12 +200,16 @@
   .fp-map-tools { right:10px; }
   .fp-map-tools button { width:36px; height:38px; }
 }
+@container (max-width:300px) {
+  .fp-route-list button { grid-template-columns:minmax(0,1fr); gap:3px; padding:9px 8px; min-height:0; }
+  .fp-route-meta { display:flex; justify-content:space-between; padding:0; }
+  .fp-route-main { border:0; padding:0; gap:3px; }
+  .fp-route-list button[aria-pressed="true"] { box-shadow:inset 2px 0 var(--primary); }
+}
 @container (max-width:280px) {
   .fp-map-heading { top:8px; }
   .fp-map-heading h1 { font-size:16px; }
   #fpCities { width:7em; padding:0; font-size:12px; }
-  .fp-route-times .fp-time-separator { display:none; }
-  .fp-time-range { display:block; }
 }
 @container (max-width:265px) {
   .fp-route-controls { flex-wrap:wrap; }

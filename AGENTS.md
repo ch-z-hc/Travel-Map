@@ -19,13 +19,14 @@
 
 ## 验证
 
-在仓库根目录安装开发依赖后运行 `npm test`，检查省界与市界关系，以及简化边界能否从源数据复现。修改界面或手势时，按 [使用与维护指南](docs/guide.md#本地运行) 启动本地服务器，在另一终端运行：
+在仓库根目录运行 `npm ci` 安装开发依赖，再运行 `npm test`，检查省界与市界关系，以及简化边界能否从源数据复现。修改界面或手势时，按 [使用与维护指南](docs/guide.md#本地运行) 启动本地服务器，在另一终端运行：
 
 ```sh
 npx playwright install chromium
+node tools/travel-map-frequency.test.cjs
 node tools/travel-map-hover.test.cjs
 node tools/travel-map-selection.test.cjs
 node tools/travel-map-zoom.test.cjs
 ```
 
-浏览器测试默认访问 `http://127.0.0.1:8000/`，也接受页面 URL 作为首个参数。顶栏改动另查桌面和手机视口的菜单、返回主站、GitHub、线路开关，以及地图上边缘是否紧接顶栏。
+浏览器测试默认访问 `http://127.0.0.1:8000/`，也接受页面 URL 作为首个参数。抵达次数与线路测试使用北京、天津两座示例城市，在独立仓库的示例页面上运行。顶栏改动另查桌面和手机视口的菜单、返回主站、GitHub、线路开关，以及地图上边缘是否紧接顶栏。

@@ -41,6 +41,7 @@ async function fills(page) {
       return route.fulfill({ json: trips });
     });
     await page.goto(url);
+    assert.equal(await page.title(), './map');
     await page.locator('#fpChips [data-ad="120000"] button[aria-label*="抵达 2 次"]').waitFor();
     assert.equal(await page.locator('#fpRoutesPanel').isVisible(), false);
     assert.equal(await page.locator('#fpLegend, .fp-legend').count(), 0);

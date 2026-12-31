@@ -57,11 +57,50 @@
           (a.departure || '').localeCompare(b.departure || '');
       });
     }
+    var schedules = [], scheduleTimer;
+    function scheduleFor(r) {
+      var clock = /^([01]\d|2[0-3]):[0-5]\d$/;
+      var days = r.arrivalDayOffset ?? 0;
+      if (r.status !== 'planned' || r.date.length !== 10 ||
+        !clock.test(r.departure) || !clock.test(r.arrival) || !Number.isInteger(days) || days < 0) return;
+      // Ticket times use Beijing time regardless of the visitor's time zone.
+      var start = Date.parse(r.date + 'T' + r.departure + ':00+08:00');
+      var end = Date.parse(r.date + 'T' + r.arrival + ':00+08:00') + days * 86400000;
+      if (end > start) return { trip: r, start: start, end: end };
+    }
+    function statusLabel(r) {
+      return r.status === 'planned' ? ' · 计划' : r.status === 'underway' ? ' · 途中' : '';
+    }
+    function refreshSchedule() {
+      clearTimeout(scheduleTimer);
+      var now = Date.now(), next = Infinity, changed = false, arrivalsChanged = !loaded;
+      schedules.forEach(function (s) {
+        var status = now < s.start ? 'planned' : now < s.end ? 'underway' : 'completed';
+        if (now < s.end) next = Math.min(next, now < s.start ? s.start : s.end);
+        if (s.trip.status === status) return;
+        if (s.trip.status === 'completed' || status === 'completed') arrivalsChanged = true;
+        s.trip.status = status;
+        changed = true;
+      });
+      // Bound long delays to stay within the browser's timer limit.
+      if (next < Infinity) scheduleTimer = setTimeout(refreshSchedule, Math.min(next - now, 86400000));
+      if (arrivalsChanged) updateFootprints(records);
+      if (!loaded || !changed || panel.hidden) return;
+      // Keep the focused row, scroll position and map view across a time change.
+      list.querySelectorAll('.fp-route-status').forEach(function (label, i) {
+        label.textContent = statusLabel(rows[i]);
+      });
+      drawRoutes();
+    }
+    function resumeSchedule() {
+      if (loaded && schedules.length && !document.hidden) refreshSchedule();
+    }
     function times(r, wrap) {
       if (!r.departure || !r.arrival) return '';
       var range = escape(r.departure) + ' → ' + escape(r.arrival);
       if (wrap) range = '<span class="fp-time-range">' + range + '</span>';
-      return range + (r.arrivalDayOffset ? '（次日）' : '');
+      if (!r.arrivalDayOffset) return range;
+      return range + (r.arrivalDayOffset === 1 ? '（次日）' : '（' + escape(r.arrivalDayOffset) + ' 天后）');
     }
     function stops(r) {
       var from = r.fromStation || r.fromAirport, to = r.toStation || r.toAirport;
@@ -90,7 +129,7 @@
         var places = stops(r);
         return '<li><button data-route-index="' + index + '" aria-pressed="' + (selected === index) + '">' +
           '<span class="fp-route-meta"><time>' + r.date + '</time><span><i class="fp-route-key ' + r.type +
-          '"></i>' + mode + (r.status === 'planned' ? ' · 计划' : '') + '</span></span>' +
+          '"></i>' + mode + '<span class="fp-route-status">' + statusLabel(r) + '</span></span></span>' +
           '<span class="fp-route-main"><span class="fp-route-pair">' + escape(r.from) + ' <span class="fp-route-arrow">→</span> ' + escape(r.to) + '</span>' +
           (detail ? '<span class="fp-route-times">' + detail + '</span>' : '') +
           (places ? '<span class="fp-route-places">' + places + '</span>' : '') + '</span></button></li>';
@@ -109,7 +148,7 @@
             var r = p.data.trip;
             var places = stops(r);
             return escape(r.date) + '<br>' + escape(r.from) + ' → ' + escape(r.to) + '<br>' +
-              (r.type === 'rail' ? '火车' : '飞机') + (r.number ? ' · ' + escape(r.number) : '') + (r.status === 'planned' ? ' · 计划' : '') +
+              (r.type === 'rail' ? '火车' : '飞机') + (r.number ? ' · ' + escape(r.number) : '') + statusLabel(r) +
               (times(r) ? '<br>' + times(r) : '') + (places ? '<br>' + places : '');
           } },
           lineStyle: { color: colors[type], width: 1.2, curveness: type === 'rail' ? 0 : .17 },
@@ -179,7 +218,8 @@
         records = validate(await response.json());
         spreadRoutes();
         updateYears();
-        updateFootprints(records);
+        schedules = records.map(scheduleFor).filter(Boolean);
+        refreshSchedule();
         loaded = true;
         years.disabled = false;
         filters.forEach(function (button) { button.disabled = false; });
@@ -189,6 +229,8 @@
         retry.hidden = false;
       } finally { pending = false; }
     }
+    document.addEventListener('visibilitychange', resumeSchedule);
+    window.addEventListener('pageshow', resumeSchedule);
     retry.addEventListener('click', loadRoutes);
     toggle.addEventListener('click', function () { if (panel.hidden) openRoutes(true); else closeRoutes(); });
     document.getElementById('fpRoutesClose').addEventListener('click', closeRoutes);

@@ -31,9 +31,65 @@ async function fills(page) {
   });
 }
 
+async function checkSchedule(browser) {
+  const page = await browser.newPage({ timezoneId: 'America/Los_Angeles' });
+  const train = { type: 'rail', from: '北京', to: '天津', status: 'planned',
+    date: '2030-12-31', number: 'TEST1', departure: '21:00', arrival: '22:00' };
+  const flight = { type: 'flight', from: '天津', to: '北京', status: 'planned',
+    date: train.date, number: 'TEST2', departure: '23:00', arrival: '00:30', arrivalDayOffset: 1 };
+  await page.route('**/travel-routes.json', route => route.fulfill({ json: [
+    train, flight, { ...train, date: '2020', number: 'YEAR' },
+    { ...train, date: '2020-01-01', number: 'PARTIAL', arrival: '' }
+  ] }));
+  await page.clock.install({ time: new Date('2030-12-31T20:50:00+08:00') });
+  await page.clock.pauseAt(new Date('2030-12-31T20:59:59+08:00'));
+  await page.goto(url);
+  const row = page.locator('[data-route-index]').filter({ hasText: train.number });
+  await row.waitFor();
+  await page.locator('#fpRouteYear').selectOption('2030');
+  await page.locator('[data-route-type="rail"]').click();
+  await row.click();
+  const before = await zoom(page);
+  async function checkTrain(label, style, count) {
+    assert.equal(await row.getAttribute('aria-pressed'), 'true');
+    assert.equal(await row.locator('.fp-route-meta > span').innerText(), label);
+    assert.equal(await page.locator('#fpRouteYear').inputValue(), '2030');
+    assert.equal(await page.locator('[data-route-index]').count(), 1);
+    assert.equal(await zoom(page), before);
+    assert.equal(await page.locator('#chinaMap').evaluate(map =>
+      echarts.getInstanceByDom(map).getOption().series.find(s => s.id === 'routes-rail').data[0].lineStyle.type), style);
+    assert.equal((await fills(page))[1].count, count);
+  }
+  await checkTrain('火车 · 计划', 'dashed', 0);
+  await page.clock.fastForward(1000);
+  await checkTrain('火车 · 途中', 'solid', 0);
+  await page.clock.fastForward(3600000);
+  await checkTrain('火车', 'solid', 1);
+
+  // Resume after departure without running the timer that was due in the background.
+  await page.locator('[data-route-type="flight"]').click();
+  await page.clock.setSystemTime(new Date('2030-12-31T23:30:00+08:00'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  assert.equal(await page.locator('.fp-route-meta > span').innerText(), '飞机 · 途中');
+  await page.locator('#fpRoutesClose').click();
+  await page.locator('#fpCities').selectOption('110000');
+  await page.clock.fastForward(3600000 - 1000);
+  assert.deepEqual((await fills(page)).slice(0, 2).map(r => r.count), [0, 1]);
+  await page.clock.fastForward(1000);
+  assert.equal(await page.locator('#fpSelection').innerText(), '北京市 · 抵达 1 次');
+  assert.equal(await page.locator('#fpRoutesPanel').isVisible(), false);
+
+  await page.reload();
+  await page.locator('[data-route-index]').first().waitFor();
+  assert.deepEqual((await fills(page)).slice(0, 2).map(r => r.count), [1, 1]);
+  assert.equal(await page.locator('.fp-route-meta').filter({ hasText: '计划' }).count(), 2);
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
+    await checkSchedule(browser);
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
     let requests = 0;
     await page.route('**/travel-routes.json', route => {
@@ -117,6 +173,6 @@ async function fills(page) {
       };
     });
     assert.deepEqual(layout, { time: true, airports: true, fits: true });
-    console.log('City selection, route focus, stops, planned lines, arrivals and download retry passed.');
+    console.log('City selection, route focus, stops, scheduled trips, arrivals and download retry passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -301,6 +301,7 @@
       records.forEach(function (r) {
         if (r.status === 'completed') arrivals.set(r.to, (arrivals.get(r.to) || 0) + 1);
       });
+      maxArrivals = 0;
       footprints.forEach(function (city) {
         city.arrivals = arrivals.get(city.short) || 0;
         maxArrivals = Math.max(maxArrivals, city.arrivals);

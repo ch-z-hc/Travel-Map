@@ -7,7 +7,7 @@
 }
 .project-bar-inner {
   max-width: 1280px;
-  min-height: 63px;
+  min-height: 55px;
   margin: auto;
   padding: 0 20px;
   display: flex;
@@ -28,16 +28,20 @@
 .project-home:active, .project-github:active { transform: scale(0.96); }
 .project-picker > button:active { transform: scale(0.975); }
 .project-home { padding: 0 12px 0 4px; position: relative; border-radius: 6px; }
-.project-home:hover { background: rgba(0, 0, 0, .04); }
+@media (hover: hover) {
+  .project-home:hover { background: rgba(0, 0, 0, .04); }
+}
 .project-home::after { content: ""; position: absolute; right: 0; height: 22px; border-right: 1px solid rgba(0, 0, 0, .12); }
-.project-home img { width: 38px; height: 38px; display: block; }
+.project-home img { width: 32px; height: 32px; display: block; }
 .project-picker { position: relative; margin-right: auto; }
 .project-picker > button {
   anchor-name: --project-picker;
   gap: 7px; padding: 0 10px; border: 0; background: transparent; color: inherit;
   cursor: pointer; font: inherit; font-weight: 600;
 }
-.project-picker > button:hover { background: rgba(0, 0, 0, .04); }
+@media (hover: hover) {
+  .project-picker > button:hover { background: rgba(0, 0, 0, .04); }
+}
 .project-picker > button::after {
   content: ""; width: 6px; height: 6px; border: solid currentColor;
   border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
@@ -48,7 +52,7 @@
   transform: translateY(1px) rotate(225deg);
 }
 .project-menu {
-  position: fixed; inset: 52px auto auto max(64px, calc((100vw / var(--desktop-zoom, 1) - 1280px) / 2 + 77px));
+  position: fixed; inset: 52px auto auto max(64px, calc((100vw - 1280px) / 2 + 77px));
   position-anchor: --project-picker; top: calc(anchor(bottom, 50px) + 4px); left: anchor(left, 64px);
   margin: 0; padding: 5px;
   width: max-content; min-width: 164px; border: 1px solid rgba(0, 0, 0, .12); border-radius: 8px;
@@ -74,20 +78,25 @@
 }
 .project-menu a:active { transform: scale(0.98); }
 .project-menu a:first-child { margin-bottom: 4px; padding-bottom: 10px; border-bottom: 1px solid #eee; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.project-menu a[aria-current], .project-menu a:hover { background: rgba(24, 103, 192, .07); color: #1867c0; }
+.project-menu a[aria-current] { background: rgba(24, 103, 192, .08); color: #1867c0; }
+@media (hover: hover) {
+  .project-menu a:hover { background: rgba(24, 103, 192, .08); color: #1867c0; }
+}
 .project-github { gap: 6px; padding: 0 10px; color: rgba(33, 33, 33, .68); text-decoration: none; }
-.project-github:hover { background: rgba(0, 0, 0, .04); color: rgba(33, 33, 33, .87); text-decoration: none; }
+@media (hover: hover) {
+  .project-github:hover { background: rgba(0, 0, 0, .04); color: rgba(33, 33, 33, .87); text-decoration: none; }
+}
 .project-github svg { width: 17px; height: 17px; fill: currentColor; }
-.project-bar a:focus-visible, .project-bar button:focus-visible { outline: 2px solid #1867c0; outline-offset: 1px; }
+.project-bar a:focus-visible, .project-bar button:focus-visible { outline: 2px solid #1867c0; outline-offset: 2px; }
 @media (max-width: 800px) {
-  .project-bar-inner { min-height: 55px; padding-inline: 12px; gap: 8px; }
-  .project-home img { width: 32px; height: 32px; }
+  .project-bar-inner { padding-inline: 12px; gap: 8px; }
   .project-github { min-width: 44px; padding: 0; }
   .project-github span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .project-bar, .project-bar *, .project-bar *::before, .project-bar *::after, .project-menu, .project-menu * {
     animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
 }

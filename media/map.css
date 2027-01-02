@@ -10,11 +10,13 @@
 }
 .project-bar { flex:none; z-index:4; }
 .project-bar button.fp-routes {
-  display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 12px;
+  display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px;
   border:0; border-radius:6px; background:transparent; font:inherit; white-space:nowrap; color:inherit; cursor:pointer;
   transition:background-color 150ms cubic-bezier(0.4,0,0.2,1), color 150ms cubic-bezier(0.4,0,0.2,1), transform 90ms cubic-bezier(0.22,1,0.36,1);
 }
-.project-bar button.fp-routes:hover { background:var(--hover); }
+@media (hover: hover) {
+  .project-bar button.fp-routes:hover { background:var(--hover); }
+}
 .project-bar button.fp-routes:active { transform:scale(0.975); }
 .project-bar button.fp-routes[aria-expanded="true"] { color:var(--primary); background:rgba(24,103,192,.08); }
 .fp {
@@ -64,7 +66,9 @@
   width:8em; height:40px; padding:0 4px; pointer-events:auto;
   border:0; border-radius:6px; background:transparent; text-overflow:ellipsis;
 }
-#fpCities:hover { color:var(--primary); background:var(--hover); }
+@media (hover: hover) {
+  #fpCities:hover { color:var(--primary); background:var(--hover); }
+}
 #fpCities option { font-family:TravelMapNames, var(--font-ui); }
 .fp-map-tools {
   position:absolute; bottom:max(20px,env(safe-area-inset-bottom)); display:flex; align-items:center;
@@ -86,7 +90,9 @@
 .fp-selection { z-index:2; text-align:center; font-size:15px; font-weight:500; max-width:calc(100% - 16px); }
 .fp-place-name { z-index:3; font-size:14px; white-space:nowrap; }
 .fp-status {
-  position:absolute; bottom:80px; left:var(--fp-inset); background:var(--surface);
+  position:absolute; bottom:80px; left:var(--fp-inset); z-index:2;
+  padding:6px 12px; border:1px solid var(--border); border-radius:6px;
+  background:rgba(255,255,255,.96); box-shadow:0 4px 16px rgba(33,33,33,.08);
   font-size:14px; color:var(--on-600); margin:0;
 }
 .fp-route-panel {
@@ -118,7 +124,9 @@
   border:1px solid var(--border); border-radius:6px;
   background:var(--surface); color:var(--primary); font-size:14px;
 }
-.fp-route-controls select:hover { border-color:var(--primary); }
+@media (hover: hover) {
+  .fp-route-controls select:hover { border-color:var(--primary); }
+}
 .fp-route-feedback { display:flex; align-items:center; gap:10px; }
 .fp-route-note { color:var(--on-600); font-size:14px; margin:10px 0; }
 #fpRetry { color:var(--primary); min-height:44px; padding-inline:12px; border-radius:6px; }
@@ -172,10 +180,12 @@
   }
   .fp-map-heading h1, .fp-route-heading h2 { font-size:21px; text-underline-offset:7px; }
   .fp-route-controls { margin:6px 0 10px; }
-  .fp-route-filters button { min-width:44px; min-height:40px; }
+  .fp-route-filters button { min-width:44px; min-height:44px; }
   .fp-map-tools { right:max(16px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom)); }
-  .fp-route-controls select { font-size:16px; min-height:40px; }
-  .fp-map-tools button { width:43px; height:42px; }
+  #fpCities { font-size:16px; height:44px; }
+  #fpRoutesClose { width:44px; height:44px; }
+  .fp-route-controls select { font-size:16px; min-height:44px; }
+  .fp-map-tools button { width:44px; height:44px; }
   .fp-route-list button { padding-block:12px; }
 }
 @media (max-width:350px) {
@@ -192,7 +202,7 @@
     max-height:30dvh; overflow-y:auto;
   }
   #fpChips button {
-    width:100%; min-height:42px; padding:4px 0; font:400 15px/1.4 TravelMapNames, var(--font-ui);
+    width:100%; min-height:44px; padding:4px 0; font:400 15px/1.4 TravelMapNames, var(--font-ui);
     border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
   #fpChips button::before {

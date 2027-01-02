@@ -64,7 +64,10 @@
     var chart = echarts.init(map);
     var surface = chart.getZr().painter.getViewportRoot();
     surface.style.transformOrigin = '0 0';
-    surface.style.willChange = 'transform';
+    var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    function stopZoomAnim() {
+      if (surface.getAnimations) surface.getAnimations().forEach(function (a) { a.cancel(); });
+    }
     var preview = null, repaintTimer, wheelFrame = 0;
     var placeName = document.createElement('div');
     placeName.className = 'fp-place-name';
@@ -113,8 +116,9 @@
       if (!city) return;
       var caption = cityCaption(city);
       if (placeName.textContent !== caption) placeName.textContent = caption;
-      placeName.style.left = Math.max(8, Math.min(x + 14, map.clientWidth - placeName.offsetWidth - 8)) + 'px';
-      placeName.style.top = Math.max(8, Math.min(y - placeName.offsetHeight - 10, map.clientHeight - placeName.offsetHeight - 8)) + 'px';
+      var px = Math.max(8, Math.min(x + 14, map.clientWidth - placeName.offsetWidth - 8));
+      var py = Math.max(8, Math.min(y - placeName.offsetHeight - 10, map.clientHeight - placeName.offsetHeight - 8));
+      placeName.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)';
     }
     window.addEventListener('mousemove', function (event) {
       var onMap = map.contains(event.target);
@@ -246,8 +250,9 @@
       var width = map.clientWidth, height = map.clientHeight;
       selection.hidden = point[0] < 0 || point[0] > width || point[1] < 0 || point[1] > height;
       if (selection.hidden) return;
-      selection.style.left = Math.max(8, Math.min(point[0] - selection.offsetWidth / 2, width - selection.offsetWidth - 8)) + 'px';
-      selection.style.top = Math.max(4, point[1] - selection.offsetHeight - 9) + 'px';
+      var sx = Math.max(8, Math.min(point[0] - selection.offsetWidth / 2, width - selection.offsetWidth - 8));
+      var sy = Math.max(4, point[1] - selection.offsetHeight - 9);
+      selection.style.transform = 'translate3d(' + sx + 'px,' + sy + 'px,0)';
     }
     function selectCity(city) {
       selectedCity = city || null;
@@ -349,9 +354,11 @@
     // Pan and zoom the already painted canvas between vector redraws.
     // Commit periodically to bring offscreen regions into view and restore sharp labels.
     function previewRoam(dx, dy, factor, x, y, wheel) {
+      stopZoomAnim();
       if (!preview) {
         var zoom = chart.getModel().getComponent('geo').coordinateSystem.getZoom();
         preview = { x: 0, y: 0, scale: 1, zoom: zoom };
+        surface.style.willChange = 'transform';
         clearTimeout(detailTimer);
       }
       var p = preview;
@@ -385,12 +392,26 @@
       if (Math.abs(p.x) + Math.abs(p.y) > 1e-7) roam({ dx: p.x, dy: p.y });
       chart.getZr().flush();
       surface.style.transform = '';
+      surface.style.willChange = '';
       positionSelection();
       scheduleResolution();
     }
     function zoomAtCenter(factor) {
       commitPreview();
-      roam({ zoom: factor, originX: map.clientWidth / 2, originY: map.clientHeight / 2 });
+      stopZoomAnim();
+      var geoModel = chart.getModel().getComponent('geo');
+      var beforeZoom = geoModel.coordinateSystem.getZoom();
+      var cx = map.clientWidth / 2, cy = map.clientHeight / 2;
+      roam({ zoom: factor, originX: cx, originY: cy });
+      var afterZoom = geoModel.coordinateSystem.getZoom();
+      var ratio = beforeZoom / afterZoom;
+      if (!reducedMotion.matches && surface.animate && Math.abs(ratio - 1) > 0.005) {
+        var ox = cx * (1 - ratio), oy = cy * (1 - ratio);
+        surface.animate([
+          { transform: 'translate3d(' + ox + 'px,' + oy + 'px,0) scale(' + ratio + ')' },
+          { transform: 'none' }
+        ], { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      }
       scheduleResolution();
     }
     document.getElementById('fpZoomIn').addEventListener('click', function () { zoomAtCenter(1.6); });
